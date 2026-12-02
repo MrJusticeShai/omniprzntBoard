@@ -681,14 +681,15 @@ DEF.forEach(function(it){if(olNames.indexOf(it[0].toLowerCase())===-1){ol.push(i
 // Only save if something changed
 if(JSON.stringify(ol)!==olBefore){ sv('ol2',ol); saveData('ol2',ol); }
 function fill(el,fn){el.innerHTML='';var n=0;
-ol.forEach(function(it,i){if(!fn(it))return;n++;var l=document.createElement('label');l.className='item'+(it[2]?' done':'');
+ol.forEach(function(it,i){if(!fn(it))return;n++;var l=document.createElement('div');l.className='item'+(it[2]?' done':'');
 var cb=document.createElement('input');cb.type='checkbox';cb.checked=!!it[2];
+cb.onclick=function(e){e.stopPropagation()};
 cb.onchange=function(){ol[i][2]=cb.checked?1:0;saveData('ol2',ol);renderAll()};
 var sp=document.createElement('span');sp.textContent=it[0];var ch=document.createElement('span');ch.className='chip';ch.textContent=it[1];ch.style.marginLeft='auto';ch.style.textDecoration='none';
-var xb=document.createElement('button');xb.textContent='✕';
-xb.style.cssText='background:none;color:#c79aab;border:1px solid var(--soft);border-radius:50%;width:22px;height:22px;min-width:22px;padding:0;font-size:.72rem;line-height:1;flex-shrink:0;margin-left:4px';
+var xb=document.createElement('button');xb.textContent='✕';xb.type='button';
+xb.style.cssText='background:none;color:#c79aab;border:1px solid var(--soft);border-radius:50%;width:22px;height:22px;min-width:22px;padding:0;font-size:.72rem;line-height:1;flex-shrink:0;margin-left:4px;cursor:pointer;font-family:inherit';
 xb.title='Remove';
-(function(idx){xb.onclick=function(e){e.preventDefault();e.stopPropagation();if(!confirm('Remove "'+ol[idx][0]+'"?'))return;ol.splice(idx,1);saveData('ol2',ol);renderAll()};})(i);
+(function(idx){xb.onclick=function(e){e.preventDefault();e.stopPropagation();if(!confirm('Remove "'+ol[idx][0]+'"?'))return;ol.splice(idx,1);sv('ol2',ol);saveData('ol2',ol);renderAll()};})(i);
 l.appendChild(cb);l.appendChild(sp);l.appendChild(ch);l.appendChild(xb);el.appendChild(l)});
 if(!n){el.innerHTML='<p><small>Nothing here yet ♥</small></p>'}return n}
 var views=["Adventure","Trip"];
@@ -766,10 +767,10 @@ function renderIdeas(){
     row.style.cssText='display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px dashed var(--soft)';
     var txt=document.createElement('span');txt.textContent=idea;txt.style.flex='1';txt.style.fontSize='.9rem';
     var x=document.createElement('button');
-    x.textContent='✕';
-    x.style.cssText='background:none;color:#aaa;border:1px solid #ddd;border-radius:50%;width:22px;height:22px;padding:0;font-size:.75rem;line-height:1;flex-shrink:0';
+    x.textContent='✕';x.type='button';
+    x.style.cssText='background:none;color:#aaa;border:1px solid #ddd;border-radius:50%;width:22px;height:22px;padding:0;font-size:.75rem;line-height:1;flex-shrink:0;cursor:pointer;font-family:inherit';
     (function(idx){
-      x.onclick=function(e){e.stopPropagation();ideas.splice(idx,1);saveData('ideas',ideas);wheel();renderIdeas();};
+      x.onclick=function(e){e.preventDefault();e.stopPropagation();ideas.splice(idx,1);sv('ideas',ideas);saveData('ideas',ideas);wheel();renderIdeas();};
     })(i);
     row.appendChild(txt);row.appendChild(x);el.appendChild(row);
   });
@@ -1245,10 +1246,10 @@ if(db){
     if(pendingWrites > 0) return;
     if(Date.now() - lastWriteAt < 4000) return;
     db.collection('usapp').doc('state').get().then(function(doc){
-      if(doc.exists){
-        applySnapshot(doc.data());
-        setSync('on','poll ✓ '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'}));
-      }
+      if(!doc.exists) return;
+      if(pendingWrites > 0) return; // re-check after async fetch
+      applySnapshot(doc.data());
+      setSync('on','poll ✓ '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'}));
     }).catch(function(e){
       setSync('off', e.code||e.message||'offline');
     });
