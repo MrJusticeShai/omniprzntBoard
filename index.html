@@ -675,9 +675,17 @@ var ol=ld('ol2',null)||DEF;
 // Strip legacy Book-type entries and any garbage 'on' entries
 var olBefore=JSON.stringify(ol);
 ol=ol.filter(function(it){ return it[1]!=='Book' && it[0]!=='on' && it[0].trim()!==''; });
-// Merge any new DEF items not already in ol (by name)
+// Names of default items the user deliberately deleted — never re-merge these
+var removed=ld('ol_removed',[]);
+var removedNames=removed.map(function(n){return n.toLowerCase();});
+// Merge any new DEF items not already in ol (by name), skipping deliberately removed ones
 var olNames=ol.map(function(it){return it[0].toLowerCase();});
-DEF.forEach(function(it){if(olNames.indexOf(it[0].toLowerCase())===-1){ol.push(it);}});
+DEF.forEach(function(it){
+  var nm=it[0].toLowerCase();
+  if(olNames.indexOf(nm)!==-1) return;         // already present
+  if(removedNames.indexOf(nm)!==-1) return;    // deliberately deleted — don't resurrect
+  ol.push(it);
+});
 // Only save if something changed
 if(JSON.stringify(ol)!==olBefore){ sv('ol2',ol); saveData('ol2',ol); }
 function fill(el,fn){el.innerHTML='';var n=0;
@@ -689,7 +697,17 @@ var sp=document.createElement('span');sp.textContent=it[0];var ch=document.creat
 var xb=document.createElement('button');xb.textContent='✕';xb.type='button';
 xb.style.cssText='background:none;color:#c79aab;border:1px solid var(--soft);border-radius:50%;width:22px;height:22px;min-width:22px;padding:0;font-size:.72rem;line-height:1;flex-shrink:0;margin-left:4px;cursor:pointer;font-family:inherit';
 xb.title='Remove';
-(function(idx){xb.onclick=function(e){e.preventDefault();e.stopPropagation();if(!confirm('Remove "'+ol[idx][0]+'"?'))return;ol.splice(idx,1);sv('ol2',ol);saveData('ol2',ol);renderAll()};})(i);
+(function(idx){xb.onclick=function(e){e.preventDefault();e.stopPropagation();if(!confirm('Remove "'+ol[idx][0]+'"?'))return;
+  // If it's a default item, remember the deletion so it doesn't resurrect on next load
+  var nm=ol[idx][0].toLowerCase();
+  var isDef=DEF.some(function(d){return d[0].toLowerCase()===nm;});
+  if(isDef){
+    var removed=ld('ol_removed',[]);
+    if(removed.indexOf(ol[idx][0])===-1) removed.push(ol[idx][0]);
+    sv('ol_removed',removed);
+    saveData('ol_removed',removed);
+  }
+  ol.splice(idx,1);sv('ol2',ol);saveData('ol2',ol);renderAll()};})(i);
 l.appendChild(cb);l.appendChild(sp);l.appendChild(ch);l.appendChild(xb);el.appendChild(l)});
 if(!n){el.innerHTML='<p><small>Nothing here yet ♥</small></p>'}return n}
 var views=["Adventure","Trip"];
@@ -702,6 +720,10 @@ h.querySelector('button').onclick=function(){
   try {
     var v=(cachedVal||inp.value).trim();
     if(!v||v==='on'){alert('Type something first ♥');return;}
+    // If re-adding a previously deleted default item, forget the deletion
+    var removed=ld('ol_removed',[]);
+    var ri=removed.indexOf(v);
+    if(ri>-1){removed.splice(ri,1);sv('ol_removed',removed);}
     ol.push([v,t,0]);sv('ol2',ol);saveData('ol2',ol);inp.value='';cachedVal='';renderAll();
   } catch(e){ alert('Add error: '+e.message); }
 }});
@@ -714,6 +736,10 @@ document.getElementById('addi').onclick=function(){
   try {
     var val=(newiVal||newi.value).trim();
     if(!val||val==='on'){alert('Type something first ♥');return;}
+    // If re-adding a previously deleted default item, forget the deletion
+    var removed=ld('ol_removed',[]);
+    var ri=removed.indexOf(val);
+    if(ri>-1){removed.splice(ri,1);sv('ol_removed',removed);}
     ol.push([val,sel.value,0]);
     sv('ol2',ol);
     saveData('ol2',ol);
@@ -1226,9 +1252,6 @@ function applySnapshot(data){
       // Don't touch the textarea — it's a scratchpad; cards show saved notes
       renderDiscoveryCards();
     }
-  }
-  if(typeof data['f_weekly']!=='undefined' && weeklyEl && weeklyEl!==document.activeElement){
-    weeklyEl.value=data['f_weekly']; sv('f_weekly',data['f_weekly']);
   }
   document.querySelectorAll('[data-save]').forEach(function(el){
     var k='f_'+el.dataset.save;
