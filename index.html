@@ -630,8 +630,8 @@ function onDataChanged(callback) {
     }
     setSync('on', 'live ✓ ' + new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'}));
     writing = true;
-    callback(doc.data());
-    writing = false;
+    try { callback(doc.data()); }
+    finally { writing = false; }
   }, function(e){
     setSync('off', 'error: ' + (e.code||e.message||'network'));
     db = null;
