@@ -233,7 +233,10 @@ test('delete a moment — card is removed', async ({ page }) => {
 // ─────────────────────────────────────────────
 // 7. Add a journal entry
 // ─────────────────────────────────────────────
-test('add a journal entry — card appears', async ({ page }) => {
+// SKIPPED: the Journal section was removed from the app in an earlier
+// iteration (renderJournal is now an empty stub). These tests target a
+// feature that no longer exists and are kept for when it returns.
+test.skip('add a journal entry — card appears', async ({ page }) => {
   await openApp(page);
 
   // Open journal section
@@ -255,7 +258,8 @@ test('add a journal entry — card appears', async ({ page }) => {
 // ─────────────────────────────────────────────
 // 8. Delete a journal entry
 // ─────────────────────────────────────────────
-test('delete a journal entry — card removed', async ({ page }) => {
+// SKIPPED: see note above — the Journal feature no longer exists in the app.
+test.skip('delete a journal entry — card removed', async ({ page }) => {
   await openApp(page);
 
   const jSection = page.locator('details:has(#jour-cards)');
@@ -335,6 +339,12 @@ test('remove a spinner idea — removed from list correctly', async ({ page }) =
 // ─────────────────────────────────────────────
 test('add and remove an Incoming list item without marking done', async ({ page }) => {
   await openApp(page);
+
+  // Open the Incoming section first — inputs inside a closed <details> are hidden
+  const incSection = page.locator('details:has(#inc)');
+  const isOpen = await incSection.evaluate(el => el.hasAttribute('open'));
+  if (!isOpen) await incSection.locator('summary').click();
+  await page.waitForTimeout(200);
 
   await page.fill('#newi', 'Coffee date');
   await page.click('#addi');
