@@ -417,12 +417,7 @@ small{color:var(--mute)}
 
   <!-- Would You Rather -->
   <div class="ps-heading">Would You Rather</div>
-  <div class="ps-sub">Reveal a scenario — each of you pick a side. First to 10 wins 💘</div>
-  <div class="ps-scores">
-    <div class="ps-score-box"><span id="lg-score-a">0</span><label>Her</label></div>
-    <div class="ps-score-vs">vs</div>
-    <div class="ps-score-box"><span id="lg-score-b">0</span><label>Him</label></div>
-  </div>
+  <div class="ps-sub">Reveal a scenario — each of you pick a side. See where you agree. 💘</div>
   <div class="ps-card-wrap">
     <div class="ps-card ps-card-lg" id="lg-card">
       <div class="ps-card-inner">
@@ -443,7 +438,6 @@ small{color:var(--mute)}
   <div id="lg-winner" class="ps-winner"></div>
   <div class="ps-actions">
     <button onclick="lgNext()">Next round ♥</button>
-    <button class="ps-sec" onclick="lgReset()">Reset scores</button>
   </div>
 
   <div class="ps-divider"></div>
@@ -451,11 +445,6 @@ small{color:var(--mute)}
   <!-- This or That -->
   <div class="ps-heading">This or That</div>
   <div class="ps-sub">Quick fire — no thinking, just pick. See how well you match 💫</div>
-  <div class="ps-scores">
-    <div class="ps-score-box"><span id="tt-score-a">0</span><label>Her</label></div>
-    <div class="ps-score-vs">matches</div>
-    <div class="ps-score-box"><span id="tt-score-b">0</span><label>Him</label></div>
-  </div>
   <div class="ps-card-wrap">
     <div class="ps-card ps-card-lg" id="tt-card">
       <div class="ps-card-inner">
@@ -476,7 +465,6 @@ small{color:var(--mute)}
   <div id="tt-match" class="ps-winner"></div>
   <div class="ps-actions">
     <button onclick="ttNext()">Next ♥</button>
-    <button class="ps-sec" onclick="ttReset()">Reset</button>
   </div>
 
   <div class="ps-divider"></div>
@@ -1803,7 +1791,7 @@ function tdNext(){
 }
 
 // ---- Would You Rather ----
-var lgDeck=psShuffle(LG_CARDS), lgIdx=0, lgScoreA=0, lgScoreB=0, lgPicked=null;
+var lgDeck=psShuffle(LG_CARDS), lgIdx=0, lgPicked=null;
 
 function lgFlip(){
   var card=$('lg-card');
@@ -1823,15 +1811,8 @@ function lgPick(e,side){
   e.stopPropagation();
   if(lgPicked)return;
   lgPicked=side;
-  if(side==='a'){lgScoreA++;$('lg-opt-a').classList.add('picked');}
-  else{lgScoreB++;$('lg-opt-b').classList.add('picked');}
-  $('lg-score-a').textContent=lgScoreA;
-  $('lg-score-b').textContent=lgScoreB;
-  var win='';
-  if(lgScoreA>=10&&lgScoreB>=10)win='💘 A tie — you\'re perfectly matched!';
-  else if(lgScoreA>=10)win='💘 She wins this round!';
-  else if(lgScoreB>=10)win='💘 He wins this round!';
-  $('lg-winner').textContent=win;
+  if(side==='a') $('lg-opt-a').classList.add('picked');
+  else $('lg-opt-b').classList.add('picked');
   if(win)gBurst(window.innerWidth/2,window.innerHeight/2,18);
 }
 function lgNext(){
@@ -1841,15 +1822,14 @@ function lgNext(){
   $('lg-winner').textContent='';
 }
 function lgReset(){
-  lgScoreA=0;lgScoreB=0;lgPicked=null;
-  $('lg-score-a').textContent='0';$('lg-score-b').textContent='0';
+  lgPicked=null;
   $('lg-winner').textContent='';
   $('lg-card').classList.remove('flipped');
   lgDeck=psShuffle(LG_CARDS);lgIdx=0;
 }
 
 // ---- This or That ----
-var ttDeck=psShuffle(TT_CARDS), ttIdx=0, ttScoreA=0, ttScoreB=0;
+var ttDeck=psShuffle(TT_CARDS), ttIdx=0;
 var ttPickedA=null, ttPickedB=null;
 
 function ttFlip(){
@@ -1880,9 +1860,6 @@ function ttPick(e,side){
   if(!ttPickedB){
     ttPickedB=side;
     var match=ttPickedA===ttPickedB;
-    if(match){ttScoreA++;ttScoreB++;}
-    $('tt-score-a').textContent=ttScoreA;
-    $('tt-score-b').textContent=ttScoreB;
     var pair=ttDeck[ttIdx%ttDeck.length];
     var herPick=pair[ttPickedA==='a'?0:1];
     var hisPick=pair[ttPickedB==='a'?0:1];
@@ -1899,8 +1876,7 @@ function ttNext(){
   $('tt-match').textContent='';
 }
 function ttReset(){
-  ttScoreA=0;ttScoreB=0;ttPickedA=null;ttPickedB=null;
-  $('tt-score-a').textContent='0';$('tt-score-b').textContent='0';
+  ttPickedA=null;ttPickedB=null;
   $('tt-match').textContent='';
   $('tt-card').classList.remove('flipped');
   ttDeck=psShuffle(TT_CARDS);ttIdx=0;
