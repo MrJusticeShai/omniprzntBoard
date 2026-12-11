@@ -2852,14 +2852,12 @@ var CW_QA_STATIC = [
   { w:'PICNIC',     q:'Which adventure on our list involves a blanket, books and food eaten outside?',   level:1 },
   { w:'CYCLING',    q:'Which adventure on our list has us on two wheels with pedals?',                   level:1 },
   { w:'SUNSET',     q:'Our bucket list says "_____ somewhere beautiful" — what is that daily event?',   level:1 },
-  { w:'SADE',       q:'Who is the solo artist on our playlist who sings "By Your Side"?',               level:1 },
-  { w:'ADELE',      q:'Which artist on our playlist is known for "Make You Feel My Love"?',             level:1 },
-  { w:'SHEERAN',    q:'What is Ed ___\'s surname — the artist singing "Thinking Out Loud" on our playlist?', level:1 },
-  { w:'LEGEND',     q:'John _____ has both "All Of Me" and "Tonight" on our playlist — what is his surname?', level:1 },
   { w:'OCEAN',      q:'What is the first word of the restaurant on our date list? (_____ Basket)',      level:1 },
   { w:'KLOOF',      q:'Which house hosts the Jazz adventure on our bucket list? (Jazz at _____ House)', level:1 },
   { w:'HIKING',     q:'Which adventure on our list involves trails and hills in the outdoors?',         level:1 },
   { w:'AQUARIUM',   q:'Which adventure has us watching fish and sea creatures together in tanks?',      level:1 },
+  { w:'QUADING',    q:'What is the activity in "Quad biking" shortened to one word ending in -ing?',  level:1 },
+  { w:'KARTING',    q:'What sport completes "Go-_____" on our adventure list — small racing cars?',   level:1 },
   // Level 2 — The board: questions about sections and mechanics
   { w:'MOMENTS',    q:'What is the word that completes "Our _____" — the section where we save memories?', level:2 },
   { w:'GALLERY',    q:'What word completes "Photo _____" — the section holding all our shared photos?', level:2 },
@@ -2872,9 +2870,6 @@ var CW_QA_STATIC = [
   { w:'SURPRISE',   q:'What type of weekend trip is on our travel list — the one kept secret until it starts?', level:2 },
   { w:'NATURE',     q:'What type of day trip is on our travel list — the one spent outdoors in the wild?', level:2 },
   { w:'TOGETHER',   q:'What is the last word in "Cook a meal _____" on our adventure list?',           level:2 },
-  { w:'KARTING',    q:'What sport completes "Go-_____" — the small racing car adventure on our list?', level:2 },
-  { w:'CAESAR',     q:'What is the surname of Daniel _____, the artist featured on "Best Part" on our playlist?', level:2 },
-  { w:'WEEKND',     q:'What is the second word in "The _____" — the artist performing "Die For You" on our playlist?', level:2 },
   { w:'TRAMPOLINE', q:'What type of park appears in "Bouncing / _____ park" on our adventure list?',  level:2 },
   // Level 3 — Deep knowledge: board facts that need real familiarity
   { w:'MILESTONE',  q:'What is the category name given to "First date" and "Phone call" on our board?', level:3 },
@@ -3648,16 +3643,8 @@ function wsTap(el){
 var playlist = ld('f_playlist', null);
 if(!Array.isArray(playlist) || !playlist.length){
   playlist = [
-    { label: 'As Planned — Nasty C',                url: 'https://youtu.be/NY0Dz6vGvbk' },
-    { label: 'Die For You — The Weeknd',             url: 'https://youtu.be/mRD0-GxqHVo' },
-    { label: 'All Of Me — John Legend',              url: 'https://youtu.be/450p7goxZqg' },
-    { label: 'Thinking Out Loud — Ed Sheeran',       url: 'https://youtu.be/lp-EO5I60KA' },
-    { label: 'Come Through — H.E.R.',                url: 'https://youtu.be/eBXbBZvRvW0' },
-    { label: 'By Your Side — Sade',                  url: 'https://youtu.be/KBiOF3y0jLU' },
-    { label: 'Make You Feel My Love — Adele',        url: 'https://youtu.be/0put0_a--Ng' },
-    { label: 'Golden — Jill Scott',                  url: 'https://youtu.be/m0_bPY-mfpU' },
-    { label: 'Tonight — John Legend',                url: 'https://youtu.be/UmZADzNV7L4' },
-    { label: 'Best Part — Daniel Caesar ft. H.E.R.', url: 'https://youtu.be/MlEANFmhO9A' }
+    { label: 'As Planned — Nasty C',  url: 'https://youtu.be/NY0Dz6vGvbk' },
+    { label: 'High Fives — Drake',    url: 'https://youtu.be/_tlMz8sTFMs' }
   ];
   sv('f_playlist', playlist);
 }

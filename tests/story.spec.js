@@ -58,10 +58,9 @@ test('playlist renders pre-seeded songs and can add + play a new one', async ({ 
   await openApp(page);
   await openSection(page, '#pl-list');
 
-  // Multiple songs should be pre-seeded now
-  const count = await page.locator('#pl-list .item').count();
-  expect(count).toBeGreaterThan(1);
+  // Exactly two songs pre-seeded: As Planned and High Fives
   await expect(page.locator('#pl-list')).toContainText('As Planned');
+  await expect(page.locator('#pl-list')).toContainText('High Fives');
 
   // Spy on the music player
   await page.evaluate(() => {
