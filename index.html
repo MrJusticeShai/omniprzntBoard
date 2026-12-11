@@ -2800,7 +2800,10 @@ function spInvalidate(){ spMade = {cw:false, ws:false}; }
 // Rebuild puzzles when moments change, and auto-build when Play Space opens
 (function(){
   var _origRM = renderMoments;
-  renderMoments = function(){ _origRM.apply(null, arguments); spInvalidate(); };
+  renderMoments = function(){
+    _origRM.apply(null, arguments);
+    spInvalidate(); // new moments → new clues → regenerate
+  };
   var tabs = document.getElementById('sp-tabs');
   var spDetails = tabs && tabs.closest('details');
   if(spDetails){
@@ -2847,9 +2850,11 @@ function cwResetScores(){
   document.querySelectorAll('.cw-clue-check').forEach(function(btn){btn.textContent='\u2713';btn.style.background='';btn.style.color='';btn.disabled=false;});
   cwUpdateTurnLabel();
 }
-// ===== Crossword Q&A Bank =====
-var CW_QA = [
-  // Level 1 — Easy
+// ===== Crossword Q&A — blends static clues with live moment-derived clues =====
+
+// Static bank: our story facts (always present, three levels of depth)
+var CW_QA_STATIC = [
+  // Level 1 — Easy: our story facts
   { w:'NASTY',     q:'First name of the rapper in our first song "As Planned"',          level:1 },
   { w:'PLANNED',   q:'What word follows "As" in our first song title?',                  level:1 },
   { w:'BOWLING',   q:'Which lane-and-pin adventure is on our bucket list?',              level:1 },
@@ -2862,49 +2867,111 @@ var CW_QA = [
   { w:'ADELE',     q:'Which artist sings "Make You Feel My Love" on our playlist?',      level:1 },
   { w:'SHEERAN',   q:'Ed _____ sings "Thinking Out Loud" on our playlist',               level:1 },
   { w:'LEGEND',    q:'John _____ — artist with two songs on our playlist',               level:1 },
-  { w:'TRIPS',     q:'What section shows our travel plans?',                             level:1 },
-  { w:'SPINNER',   q:'What wheel in our board chooses our next date idea?',              level:1 },
   { w:'HIKING',    q:'What trail-based outdoor adventure is on our list?',               level:1 },
-  // Level 2 — Medium
+  { w:'OCEAN',     q:'_____ Basket is a restaurant date on our Incoming list',           level:1 },
+  { w:'KLOOF',     q:'Jazz at _____ House — a live music adventure on our list',         level:1 },
+  // Level 2 — Medium: our board and moments
   { w:'MOMENT',    q:'What do we save in "Our _____s" on the board?',                   level:2 },
-  { w:'GALLERY',   q:'Which section of our board stores all our photos?',               level:2 },
-  { w:'INCOMING',  q:'What section lists everything we still want to do?',              level:2 },
-  { w:'PLAYLIST',  q:'What section lists all our songs together?',                      level:2 },
-  { w:'READING',   q:'What shared activity has its own "Together" section?',            level:2 },
+  { w:'GALLERY',   q:'Which section of our board holds all our photos?',                level:2 },
+  { w:'INCOMING',  q:'What section lists everything we still want to do together?',     level:2 },
+  { w:'PLAYLIST',  q:'What section holds all our songs?',                               level:2 },
+  { w:'READING',   q:'What shared hobby has its own "Together" section?',               level:2 },
   { w:'DISCOVERY', q:'What daily section gives us a new question each day?',            level:2 },
-  { w:'JIGSAW',    q:'What photo-based puzzle game is on our board?',                   level:2 },
-  { w:'DARE',      q:'Truth or _____ — the classic reveal card game',                   level:2 },
-  { w:'TRUTH',     q:'_____ or Dare — answer honestly, no lying',                       level:2 },
-  { w:'OCEAN',     q:'_____ Basket is a restaurant on our Incoming list',               level:2 },
-  { w:'KLOOF',     q:'Jazz at _____ House is an adventure on our list',                 level:2 },
+  { w:'JIGSAW',    q:'What photo puzzle game lets us solve a picture together?',        level:2 },
+  { w:'DARE',      q:'Truth or _____ — the reveal card game in Play Space',             level:2 },
   { w:'ROMEO',     q:'Which Shakespeare lover is in our open-air cinema plans?',        level:2 },
   { w:'SURPRISE',  q:'What type of weekend trip is on our travel list?',               level:2 },
   { w:'NATURE',    q:'What type of day trip is on our travel list?',                   level:2 },
-  { w:'TOGETHER',  q:'What word completes "Cook a meal _____ " on our bucket list?',   level:2 },
-  // Level 3 — Hard
-  { w:'MILESTONE', q:'What type marks our biggest firsts — like First Date?',          level:3 },
-  { w:'LANGUAGE',  q:'What is the word after "love" for how we give affection?',       level:3 },
+  // Level 3 — Hard: feelings and depth
+  { w:'MILESTONE', q:'What type marks our biggest firsts, like First Date?',           level:3 },
   { w:'SUNRISE',   q:'We talked until what time of day on our very first call?',       level:3 },
   { w:'TRUST',     q:'What quality do you build slowly and carefully in love?',        level:3 },
   { w:'SAFETY',    q:'Feeling _____ is what deep love gives you',                      level:3 },
-  { w:'PROMISE',   q:'What do you make when you commit to doing something?',           level:3 },
   { w:'CHOSEN',    q:'Love is a choice — you feel truly _____ when someone picks you', level:3 },
-  { w:'MEMORIES',  q:'What do moments in Our Moments section become over time?',       level:3 },
-  { w:'ROMANCE',   q:'What topic in our Tracker covers little loving gestures?',       level:3 },
+  { w:'ROMANCE',   q:'What topic in our Tracker covers loving little gestures?',       level:3 },
   { w:'CONFLICT',  q:'What topic covers how we repair after disagreements?',           level:3 },
   { w:'HUMOUR',    q:'What topic covers our playfulness and laughter together?',       level:3 },
-  { w:'GROWING',   q:'What happens to us if we keep learning together?',              level:3 },
-  { w:'FEELINGS',  q:'What do we explore in Daily Discovery questions?',              level:3 },
-  { w:'TOGETHER',  q:'Cook a meal _____ — one of our adventures',                     level:3 },
-  { w:'SPIDERMAN', q:'Which superhero film is in our Open Air cinema plans?',         level:3 }
+  { w:'GROWING',   q:'What are we always doing together as a couple?',                level:3 },
+  { w:'FEELINGS',  q:'What do we explore in our Daily Discovery questions?',          level:3 },
+  { w:'SPIDERMAN', q:'Which superhero film is in our Open Air cinema plans?',         level:3 },
+  { w:'TOGETHER',  q:'Cook a meal _____ — complete the adventure on our list',        level:3 }
 ];
+
+// Stop-words: skip these when picking answer-words from moment bodies
+var CW_STOP = {THE:1,A:1,AN:1,AND:1,FOR:1,WITH:1,THAT:1,THIS:1,WAS:1,WERE:1,HAVE:1,
+  HAD:1,YOU:1,YOUR:1,SHE:1,HER:1,HIM:1,HIS:1,OUR:1,OUT:1,NOT:1,BUT:1,ALL:1,CAN:1,
+  DID:1,GET:1,GOT:1,HOW:1,ONE:1,TOO:1,WHO:1,ARE:1,ABOUT:1,AFTER:1,INTO:1,JUST:1,
+  LIKE:1,MORE:1,OVER:1,THEN:1,THEM:1,THERE:1,THEY:1,WHEN:1,WHAT:1,WILL:1,WE:1,
+  US:1,ME:1,MY:1,IT:1,AT:1,ON:1,IN:1,OF:1,TO:1,SO:1,AS:1,OR:1,IF:1,IS:1,AM:1,
+  SOME:1,VERY:1,REALLY:1,WANT:1,KNOW:1,THINK:1,FELT:1,FEEL:1,EVEN:1,NEVER:1,
+  NOW:1,STILL:1,ONLY:1,SAME:1,WHILE:1,WELL:1,YES:1,NO:1,FROM:1,BY:1,BE:1,DO:1,
+  BEEN:1,MADE:1,MAKE:1,SAID:1,TOLD:1,BACK:1,COME:1,CAME:1,WENT:1,GIVE:1,TAKE:1,
+  ALSO:1,THAN:1,THEN:1,THESE:1,THOSE:1,COULD:1,WOULD:1,SHOULD:1,BECAUSE:1,
+  SOMETHING:1,ANYTHING:1,EVERYTHING:1,NOTHING:1,SOMEONE:1,ALWAYS:1,EVERY:1};
+
+// Build moment-derived Q&A entries: for each moment, extract 1-3 key words and
+// wrap them in fill-in-the-blank clues using the moment body
+function cwMomentQA(){
+  var entries = [];
+  var seen = {};
+  (moments || []).forEach(function(m){
+    var title = (m.title || '').trim();
+    var body  = (m.body  || '').trim();
+    if(!title || !body || body.length < 20) return;
+
+    // Find candidate words: uppercase letters 4–9 chars, not stop words
+    var candidates = [];
+    body.toUpperCase().replace(/\b([A-Z]{4,9})\b/g, function(_, w){
+      if(!CW_STOP[w] && !seen[w]) candidates.push(w);
+      return _;
+    });
+    // Sort by length descending (longer = more specific = better clue)
+    candidates.sort(function(a,b){ return b.length - a.length; });
+
+    // Take up to 2 words per moment
+    candidates.slice(0, 2).forEach(function(word){
+      seen[word] = true;
+      // Build a cloze sentence: replace the word in the body with _____
+      var sentence = body.replace(new RegExp('\\b' + word + '\\b', 'i'), '_____');
+      if(sentence === body) return; // word wasn't found with word boundary
+      // Trim the clue to a readable length
+      var clue = 'From \u201C' + title + '\u201D \u2014 fill the blank: ' +
+        (sentence.length > 70 ? sentence.slice(0, 67) + '\u2026' : sentence);
+      entries.push({ w: word, q: clue, level: 1, fromMoment: true });
+    });
+
+    // Also add a title-based clue: "What is the title of the moment about ___?"
+    var titleWords = title.toUpperCase().replace(/\b([A-Z]{4,9})\b/g, function(_, w){
+      return (!CW_STOP[w] && !seen[w]) ? w : '';
+    }).split(/\s+/).filter(Boolean);
+    titleWords.slice(0, 1).forEach(function(word){
+      seen[word] = true;
+      var clue = 'One word from the title of one of our moments: "' + title + '" — what is the key word?';
+      entries.push({ w: word, q: clue, level: 1, fromMoment: true });
+    });
+  });
+  return entries;
+}
+
+// Combined bank: moment-derived entries first (most personal), then static
+var CW_QA = CW_QA_STATIC; // placeholder — rebuilt on each call
+
 function cwGetQA(){
-  var maxLv = cwMaxWords<=8?1:cwMaxWords<=12?2:3;
-  return CW_QA.filter(function(e){return e.level<=maxLv;});
+  var maxLv = cwMaxWords <= 8 ? 1 : cwMaxWords <= 12 ? 2 : 3;
+  var momentEntries = cwMomentQA();
+  // Combine: moment entries (all level:1) + static filtered by level
+  var staticFiltered = CW_QA_STATIC.filter(function(e){ return e.level <= maxLv; });
+  // Deduplicate by word
+  var seen = {};
+  var combined = [];
+  momentEntries.concat(staticFiltered).forEach(function(e){
+    if(!seen[e.w]){ seen[e.w] = true; combined.push(e); }
+  });
+  return combined;
 }
 function cwQAMap(){
-  var m={};
-  cwGetQA().forEach(function(e){m[e.w]=e.q;});
+  var m = {};
+  cwGetQA().forEach(function(e){ m[e.w] = e.q; });
   return m;
 }
 function cwGen(){
@@ -3094,10 +3161,10 @@ function cwUpdateHighscore(){
 var wsData = null;
 var wsPick = null;
 function wsGen(){
-  // Use Q&A bank words (4–10 chars) so word search always has content
+  // Use Q&A bank (moment-derived entries first, then static), words 4–10 chars
   var qa = cwGetQA().filter(function(e){ return e.w.length >= 4 && e.w.length <= 10; });
-  qa = qa.slice().sort(function(){ return Math.random()-0.5; }).slice(0, 8);
-  var words = qa.map(function(e){ return {w: e.w}; });
+  qa = qa.slice().sort(function(){ return Math.random()-0.5; }).slice(0, 10);
+  var words = qa.map(function(e){ return {w: e.w, q: e.q}; });
   if(words.length < 4) return null;
   var N = 12, g = [], i, r, c;
   for(r=0;r<N;r++){ g.push(new Array(N).fill(null)); }
