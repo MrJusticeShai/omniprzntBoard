@@ -204,6 +204,23 @@ small{color:var(--mute)}
 .ps-winner{text-align:center;font-size:1.1rem;font-weight:bold;color:var(--accent);min-height:1.6em;margin:6px 0}
 .ps-divider{border:none;border-top:2px dashed var(--soft);margin:20px 0}
 /* ===== Story Puzzles ===== */
+.cw-score-bar{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--soft);border-radius:12px;padding:10px 14px;margin-bottom:8px;flex-wrap:wrap}
+.cw-player{display:flex;flex-direction:column;align-items:center;flex:1;min-width:60px}
+.cw-pname{background:none;border:0;border-bottom:1px solid var(--soft);text-align:center;font:inherit;font-size:.8rem;font-weight:600;color:var(--ink);width:70px;padding:2px 0;outline:none}
+.cw-pscore{font-size:1.6rem;font-weight:bold;color:var(--accent);line-height:1}
+.cw-player label{font-size:.62rem;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.cw-vs{font-size:.85rem;color:var(--mute);font-weight:bold;flex-shrink:0}
+.cw-turn-btn{font:inherit;font-size:.75rem;border:1px solid var(--soft);border-radius:999px;background:none;color:var(--mute);padding:6px 14px;cursor:pointer;flex-shrink:0}
+.cw-diff{font:inherit;font-size:.78rem;border:1px solid var(--soft);border-radius:999px;background:none;color:var(--mute);padding:5px 14px;cursor:pointer;transition:all .15s}
+.cw-diff.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.cw-clue-row{display:flex;gap:6px;align-items:flex-start;margin-bottom:4px}
+.cw-clue-check{font:inherit;font-size:.7rem;border:1px solid var(--soft);border-radius:999px;padding:3px 10px;background:none;color:var(--mute);cursor:pointer;flex-shrink:0;white-space:nowrap}
+.cw-clue.correct{opacity:.55;text-decoration:line-through}
+.cw-clue.correct+.cw-clue-check{background:var(--accent);color:#fff;border-color:var(--accent);pointer-events:none}
+.cw-clue.wrong{color:#c9184a}
+.cw-win-box{background:linear-gradient(135deg,var(--accent),#ff8fab);border-radius:16px;padding:20px;text-align:center;color:#fff;margin-top:12px}
+.cw-win-box #cw-win-title{font-size:1.3rem;font-weight:bold;margin-bottom:6px}
+.cw-win-box #cw-win-sub{font-size:.85rem;opacity:.9}
 .cw-grid{display:grid;gap:2px;width:max-content}
 .cw-cell{width:28px;height:28px;position:relative;background:var(--card);border:1px solid var(--soft);border-radius:5px}
 .cw-cell.empty{background:none;border:none}
@@ -274,7 +291,7 @@ small{color:var(--mute)}
 <div class="row"><input type="text" id="newi" autocomplete="off" placeholder="Add something we want to do…"><select id="newt"></select><button id="addi">Add</button></div>
 </div></details>
 
-<details><summary>🎡 Date Spinner</summary><div class="body">
+<details><summary>🎡 Date Spinner <span class="chip" id="n-spinner"></span></summary><div class="body">
 <canvas id="wheel" width="340" height="340"></canvas>
 <div class="res" id="wres"></div>
 <div class="row" style="justify-content:center"><button id="spin">Spin ♥</button></div>
@@ -288,9 +305,9 @@ small{color:var(--mute)}
 <small style="color:var(--mute);display:block;margin-top:8px">Tap ▶ to play via YouTube (needs internet). For offline playback, add a <strong>direct audio URL</strong> (MP3/OGG). The music bar at the bottom controls playback.</small>
 </div></details>
 
-<details><summary>✈️ Trips</summary><div class="body"><div id="v_Trip"></div></div></details>
+<details><summary>✈️ Trips <span class="chip" id="n-trips"></span></summary><div class="body"><div id="v_Trip"></div></div></details>
 
-<details><summary>📚 Reading Together</summary><div class="body">
+<details><summary>📚 Reading Together <span class="chip" id="n-books"></span></summary><div class="body">
 <div class="entry-form">
   <input type="text" id="book-title" placeholder="Book title…">
   <input type="text" id="book-author" placeholder="Author…">
@@ -304,7 +321,7 @@ small{color:var(--mute)}
 <div id="book-stage"></div>
 </div></details>
 
-<details><summary>🌅 Daily Discovery</summary><div class="body">
+<details><summary>🌅 Daily Discovery <span class="chip" id="n-disc"></span></summary><div class="body">
 <div class="q" id="dq"></div>
 <div class="row" style="justify-content:center"><button id="dprev">Back</button><button id="dnext">Next question ♥</button></div>
 <textarea id="dnotes-input" placeholder="Her answer, my answer, what to ask next…"></textarea>
@@ -317,9 +334,9 @@ small{color:var(--mute)}
 
 
 
-<details><summary>🧭 Topic Tracker</summary><div class="body"><div class="scroll"><table id="tt"></table></div></div></details>
+<details><summary>🧭 Topic Tracker <span class="chip" id="n-topics"></span></summary><div class="body"><div class="scroll"><table id="tt"></table></div></div></details>
 
-<details><summary>✨ Our Moments</summary><div class="body">
+<details><summary>✨ Our Moments <span class="chip" id="n-moments"></span></summary><div class="body">
 <div class="entry-form" id="mom-form">
   <input type="text" id="mom-title" placeholder="Title — e.g. First call, Inside joke…">
   <input type="date" id="mom-date">
@@ -368,58 +385,8 @@ small{color:var(--mute)}
 </div></details>
 
 <details><summary>🎮 Play Space</summary><div class="body">
-  <!-- Story Questions -->
-  <div class="ps-heading">📖 Story Questions</div>
-  <div class="ps-sub">Questions drawn from your story. Each level goes deeper. Add your own too.</div>
 
-  <!-- Level pills -->
-  <div id="sq-levels" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-    <button class="ps-tab active" id="sq-lv-1" onclick="sqSetLevel(1)">🌱 Level 1 — Getting to know</button>
-    <button class="ps-tab" id="sq-lv-2" onclick="sqSetLevel(2)">💛 Level 2 — Our story</button>
-    <button class="ps-tab" id="sq-lv-3" onclick="sqSetLevel(3)">🔥 Level 3 — Deep dive</button>
-    <button class="ps-tab" id="sq-lv-4" onclick="sqSetLevel(4)">💜 Level 4 — Custom</button>
-  </div>
-
-  <!-- Round tracker -->
-  <div id="sq-round-row" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:.82rem;color:var(--mute)">
-    <span id="sq-round-label">Round 1 · <span id="sq-card-num">0</span> / <span id="sq-deck-size">0</span></span>
-    <span id="sq-round-score" style="font-weight:bold;color:var(--accent)"></span>
-  </div>
-
-  <!-- Card -->
-  <div class="ps-card-wrap">
-    <div class="ps-card" id="sq-card">
-      <div class="ps-card-inner">
-        <div class="ps-card-front">
-          <span id="sq-front-label">📖 Story Question</span>
-          <small>Tap to reveal</small>
-          <button class="ps-reveal-btn" onclick="sqFlip()">Reveal</button>
-        </div>
-        <div class="ps-card-back">
-          <span id="sq-text" style="font-size:.92rem;line-height:1.5"></span>
-          <button class="ps-reveal-btn ps-reveal-back" onclick="sqFlip()">Flip back</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Actions -->
-  <div class="ps-actions" style="margin-top:10px">
-    <button onclick="sqNext()">Next ♥</button>
-    <button class="ps-sec" onclick="sqShuffle()">🔀 Shuffle</button>
-    <button class="ps-sec" onclick="sqNewRound()">🔄 New round</button>
-  </div>
-
-  <!-- Add custom question -->
-  <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-    <input type="text" id="sq-new-q" autocomplete="off" placeholder="Add a question for Level 4…" style="flex:1;min-width:160px">
-    <button id="sq-add-q" onclick="sqAddCustom()">Add ♥</button>
-  </div>
-  <div id="sq-custom-list" style="margin-top:8px;display:flex;flex-direction:column;gap:4px"></div>
-
-  <div class="ps-divider" style="margin-top:20px"></div>
-
-  <!-- Truth or Dare (kept as bonus below Story Questions) -->
+  <!-- Truth or Dare -->
   <div class="ps-heading">Truth or Dare</div>
   <div class="ps-sub">Pick a stack, tap the card to reveal. Tap again to flip back.</div>
   <div class="ps-tabs">
@@ -521,18 +488,38 @@ small{color:var(--mute)}
   <div class="ps-tabs" id="sp-tabs">
     <button class="ps-tab active" id="sp-tab-cw" onclick="spSwitch('cw')">🧩 Crossword</button>
     <button class="ps-tab" id="sp-tab-ws" onclick="spSwitch('ws')">🔎 Word Search</button>
-    <button class="ps-tab" id="sp-tab-mw" onclick="spSwitch('mw')">✏ Missing Word</button>
   </div>
 
   <!-- Crossword -->
   <div id="sp-cw" class="sp-panel">
-    <div class="sp-actions">
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+      <span style="font-size:.8rem;font-weight:600;color:var(--mute)">Difficulty:</span>
+      <button class="cw-diff active" data-words="8"  onclick="cwSetDiff(this)">🌱 Easy — L1 clues</button>
+      <button class="cw-diff"        data-words="12" onclick="cwSetDiff(this)">💛 Medium — L1+L2</button>
+      <button class="cw-diff"        data-words="18" onclick="cwSetDiff(this)">🔥 Hard — all clues</button>
+    </div>
+    <div class="cw-score-bar">
+      <div class="cw-player" id="cw-p1-box"><input id="cw-p1-name" value="Her" class="cw-pname"><span id="cw-p1-score" class="cw-pscore">0</span><label>words</label></div>
+      <div class="cw-vs">vs</div>
+      <div class="cw-player" id="cw-p2-box"><input id="cw-p2-name" value="Him" class="cw-pname"><span id="cw-p2-score" class="cw-pscore">0</span><label>words</label></div>
+      <button class="cw-turn-btn" onclick="cwSwitchTurn()">⇔ Switch turn</button>
+    </div>
+    <div id="cw-turn-label" style="font-size:.78rem;color:var(--mute);text-align:center;margin-bottom:6px"></div>
+    <div class="ps-actions" style="margin-bottom:8px">
       <button onclick="cwNew()">🔄 New puzzle</button>
-      <button class="ps-sec" onclick="cwCheck()">✓ Check</button>
+      <button class="ps-sec" onclick="cwCheckAll()">✓ Check all</button>
+      <button class="ps-sec" onclick="cwRevealAll()">👁️ Reveal all</button>
+      <button class="ps-sec" onclick="cwResetScores()">↺ Reset scores</button>
+      <button class="ps-sec" onclick="cwHint()">💡 Hint</button>
     </div>
     <div id="cw-grid-wrap" style="overflow-x:auto;margin:12px 0"></div>
     <div class="cw-clues" id="cw-clues"></div>
     <div id="cw-msg" class="ps-winner"></div>
+    <div id="cw-highscore" style="font-size:.75rem;color:var(--mute);text-align:center;margin-top:6px"></div>
+    <div id="cw-win" style="display:none" class="cw-win-box">
+      <div id="cw-win-title"></div><div id="cw-win-sub"></div>
+      <button onclick="cwNew()" style="margin-top:10px;font:inherit;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.2);color:#fff;border-radius:999px;padding:9px 24px;cursor:pointer">🔄 New puzzle ♥</button>
+    </div>
   </div>
 
   <!-- Word Search -->
@@ -546,30 +533,7 @@ small{color:var(--mute)}
     <div id="ws-msg" class="ps-winner"></div>
   </div>
 
-  <!-- Missing Word -->
-  <div id="sp-mw" class="sp-panel" style="display:none">
-    <div class="ps-scores">
-      <div class="ps-score-box"><span id="mw-score">0</span><label>Right</label></div>
-      <div class="ps-score-vs">of</div>
-      <div class="ps-score-box"><span id="mw-total">0</span><label>Asked</label></div>
-    </div>
-    <div class="ps-card-wrap">
-      <div class="ps-card">
-        <div class="ps-card-inner">
-          <div class="ps-card-front">
-            <span id="mw-from">From a moment…</span>
-            <div id="mw-sentence" style="font-size:.95rem;line-height:1.6;padding:6px 4px"></div>
-            <div class="row" style="justify-content:center"><input type="text" id="mw-ans" autocomplete="off" placeholder="Missing word…" style="max-width:160px;text-align:center"><button id="mw-check">✓</button></div>
-            <div id="mw-feedback" style="min-height:20px;font-size:.82rem;margin-top:6px"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="sp-actions">
-      <button id="mw-next-btn" onclick="mwNext()">Next ♥</button>
-      <button class="ps-sec" onclick="mwNew()">🔄 Restart</button>
-    </div>
-  </div>
+
 </div></details>
 
 <details><summary>🧩 Jigsaw Puzzle</summary><div class="body">
@@ -881,7 +845,7 @@ var ni=fill(document.getElementById('inc'),function(x){return !x[2]});
 var nd=fill(document.getElementById('done'),function(x){return x[2]});
 document.getElementById('ninc').textContent=ni;document.getElementById('ndone').textContent=nd;
 document.getElementById('pbar').style.width=(100*nd/ol.length)+'%';
-views.forEach(function(t){fill(document.getElementById('v_'+t).querySelector('.lst'),function(x){return x[1]===t})})}
+views.forEach(function(t){var n=fill(document.getElementById('v_'+t).querySelector('.lst'),function(x){return x[1]===t});var el=document.getElementById('n-trips');if(t==='Trip'&&el)el.textContent=n;})}
 renderAll();
 
 // spinner
@@ -917,6 +881,7 @@ document.getElementById('addd').onclick=function(){
 function renderIdeas(){
   var el=document.getElementById('ideas-list'); if(!el) return;
   el.innerHTML='';
+  var nc=document.getElementById('n-spinner'); if(nc) nc.textContent=ideas.length;
   ideas.forEach(function(idea,i){
     var row=document.createElement('div');
     row.style.cssText='display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px dashed var(--soft)';
@@ -957,6 +922,7 @@ var dnotesArr = ld('f_dnotes', []);
 if(!Array.isArray(dnotesArr)) dnotesArr = [];
 
 function showQ(clearInput){
+  var nc=document.getElementById('n-disc'); if(nc) nc.textContent=(qi+1)+'/'+qs.length;
   document.getElementById('dq').textContent = 'Question '+(qi+1)+': '+qs[qi];
   sv('qi', qi);
   // Only clear the textarea when the user deliberately navigated (clearInput=true)
@@ -1027,7 +993,7 @@ showQ();
 
 // topic tracker
 var tt=[["Family structure","In progress","Childhood memories"],["Religion and beliefs","In progress","How beliefs show up daily"],["Past relationships","In progress","Lessons and growth"],["Future ambitions","In progress","What success means to her"],["Reading","In progress","Favourite books and genres"],["Romance and affection","In progress","Little gestures that matter"],["Conflict and repair","In progress","How we repair after disagreements"],["Travel and adventure","In progress","Dream destinations"],["Humour and playfulness","In progress","This-or-that rounds"]];
-document.getElementById('tt').innerHTML='<tr><th>Topic</th><th>Status</th><th>Next opening</th></tr>'+tt.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>'}).join('');
+document.getElementById('tt').innerHTML='<tr><th>Topic</th><th>Status</th><th>Next opening</th></tr>'+tt.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>'}).join('');var _nc=document.getElementById('n-topics');if(_nc)_nc.textContent=tt.length;
 
 // saved text fields (sync to Firestore) — book, booknotes only now
 document.querySelectorAll('[data-save]').forEach(function(el){
@@ -1047,6 +1013,7 @@ var mz = 10;
 function renderMoments(){
   var S = document.getElementById('mom-stage'); if(!S) return;
   S.innerHTML = '';
+  var nc=document.getElementById('n-moments'); if(nc) nc.textContent=moments.length;
   if(!moments.length){ S.innerHTML='<p style="color:var(--mute);text-align:center;padding:20px 0">No moments yet — add your first one above ♥</p>'; return; }
   // clientWidth is 0 when the <details> is closed — walk up to find a visible ancestor width
   var W = S.clientWidth || S.closest('details[open]')&&S.parentElement.clientWidth || document.querySelector('main').clientWidth || 320;
@@ -1227,6 +1194,7 @@ function previewBookImg(inp){
 function renderBooks(){
   var S = document.getElementById('book-stage'); if(!S) return;
   S.innerHTML = '';
+  var nc=document.getElementById('n-books'); if(nc) nc.textContent=books.length;
   if(!books.length){ S.innerHTML='<p style="color:var(--mute);text-align:center;padding:20px 0">No books yet — add your first one above ♥</p>'; return; }
   var W = S.clientWidth || S.closest('details[open]')&&S.parentElement.clientWidth || document.querySelector('main').clientWidth || 320;
   W = W || 320;
@@ -1348,7 +1316,7 @@ function applySnapshot(data){
   if(typeof data['qi']!=='undefined' && data['qi'] !== qi){qi=data['qi'];showQ()}
   if(data['f_topics']){
     tt=data['f_topics'].map(function(r){ return Array.isArray(r)?r:[r.a||'',r.b||'',r.c||'']; });
-    document.getElementById('tt').innerHTML='<tr><th>Topic</th><th>Status</th><th>Next opening</th></tr>'+tt.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>'}).join('');
+    document.getElementById('tt').innerHTML='<tr><th>Topic</th><th>Status</th><th>Next opening</th></tr>'+tt.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>'}).join('');var _nc=document.getElementById('n-topics');if(_nc)_nc.textContent=tt.length;
   }
   if(data['f_questions']){qs=data['f_questions'];if(typeof data['qi']==='undefined'||data['qi']===qi)showQ()}
   // Moments — apply any change from Firestore (including deletions)
@@ -1804,228 +1772,6 @@ function psShuffle(arr){
 }
 
 // ---- Truth or Dare ----
-// ===== Story Questions =====
-// Level 1 — Getting to know each other (lighter, funny, sweet)
-var SQ_L1 = [
-  "What was your very first impression of me?",
-  "What's one thing about me that made you curious when we first met?",
-  "What's a weird little habit of yours I probably don't know about yet?",
-  "What's your go-to comfort food and what memory does it come with?",
-  "If our first conversation became a movie, what genre would it be?",
-  "What's something you do when no one is watching?",
-  "What's one thing that always makes you laugh, no matter how many times?",
-  "What's one thing you've always wanted to be asked?",
-  "What's your love language and can you give me an example of it?",
-  "What's a song that feels like it was written about you?",
-  "What's one place in the world you'd move to without thinking twice?",
-  "What's your version of a perfect morning?",
-  "What did younger you think adult life would look like?",
-  "What's one thing that always cheers you up, no fail?",
-  "What's one small thing someone can do that makes you feel really cared for?",
-  "What's one thing you're proud of that you rarely talk about?",
-  "What would you do with a free Saturday and no plans?",
-  "What's one food you'd eat every day forever if you had to?",
-  "What's the last thing that made you laugh out loud?",
-  "What's your favourite time of day and why?",
-  "If you could have dinner with any person alive or dead, who and why?",
-  "What's the most adventurous thing you've ever done?",
-  "What's one dream you've had since you were little?",
-  "What quality do you think makes someone a good partner?",
-  "What's one thing that always catches your eye on a person?",
-  "What's your favourite season and what do you love doing in it?",
-  "What do you think is your best feature — physical or otherwise?",
-  "What's one movie or show you could quote all day?",
-  "What's one talent you have that surprises people?",
-  "What's one thing that always feels like home, wherever you are?"
-];
-
-// Level 2 — About our story (moments, firsts, feelings)
-var SQ_L2 = [
-  "What was running through your head during our very first real conversation?",
-  "When did you first feel something different about me — like, actually feel it?",
-  "What's the specific moment you think you started to trust me?",
-  "What's one thing I said early on that you still think about?",
-  "What's your favourite version of us — which moment, which place, which feeling?",
-  "What's something silly we've done together that you'd want to tell people about?",
-  "What's one thing I do that you didn't expect would matter to you, but does?",
-  "What's one thing you notice I do when I'm happy that makes you feel something?",
-  "What's one moment in our story you'd want to relive at full volume?",
-  "What do you think is the best thing we've built together so far?",
-  "What's one thing you've told me that you hadn't told many people before?",
-  "What's one moment where you thought 'this is exactly where I want to be'?",
-  "What does it feel like to be with me when things are really easy between us?",
-  "What's one thing about me you discovered slowly, over time?",
-  "What's your favourite inside thing — a joke, a phrase, a look — that's just ours?",
-  "What's something we've done together that changed you a little bit?",
-  "When do you feel closest to me — what's usually happening?",
-  "What's one conversation we've had that you've thought about more than once?",
-  "What's one small thing I do that makes a big difference to your day?",
-  "What would you say to someone asking what makes us different?",
-  "What's one thing we've figured out about each other that took time?",
-  "If you had to describe our story so far in one sentence, what would it be?",
-  "What do you think makes it easy to be yourself around me?",
-  "What's one moment where you realised I actually listen to you?",
-  "What's one adventure from our list you're most excited about — and why?",
-  "What do you think the Ocean Basket trip would have felt like?",
-  "What would a perfect day at the aquarium look like, with us?",
-  "What do you imagine our first open-air cinema night feeling like?",
-  "What do you picture happening on our first real trip together?",
-  "What's one moment we shared online that felt unexpectedly real?"
-];
-
-// Level 3 — Deep dive (vulnerability, growth, the future)
-var SQ_L3 = [
-  "What's one thing you're scared to need from me?",
-  "What does being loved feel like in your body — where do you feel it?",
-  "What's the version of yourself you're most afraid I'll see?",
-  "What's one wound from your past that still affects how you love?",
-  "What's one thing you've never properly forgiven yourself for?",
-  "What do you need from a partner that you've never actually asked for?",
-  "What's one way you self-sabotage when things feel too good?",
-  "What's one thing you're still figuring out about yourself?",
-  "What does safety feel like to you — give me an actual example?",
-  "What's one thing you've outgrown that it took you a while to admit?",
-  "What's one thing you're working on right now, quietly, by yourself?",
-  "What's one thing you've always wanted someone to ask you?",
-  "What's your biggest fear about where this is going?",
-  "What do you need more of from me that you haven't said yet?",
-  "What do you need less of from me that you haven't said yet?",
-  "What's one thing you want us to do better together?",
-  "What's one conversation we keep almost having but haven't finished?",
-  "What does love look like when it's at its absolute best, in your mind?",
-  "What's one belief about relationships you've had to unlearn?",
-  "What do you think happens to us if we stop growing together?",
-  "What's one thing you would want to tell me if there were no consequences?",
-  "What's one thing that makes you feel like you're enough?",
-  "What's one rule you have for yourself in love that you've never broken?",
-  "What do you think it means to truly choose someone, every day?",
-  "What would you want someone to say about how you love?",
-  "What's one dream for us that you've had but haven't said out loud?",
-  "What do you think I deserve more of that I'm not giving myself?",
-  "What's one thing that always makes you feel disconnected from me?",
-  "What do you think we need to protect most about what we have?",
-  "If we're still together in ten years, what do you hope stayed the same?"
-];
-
-var sqLevel = 1;
-var sqRound = 1;
-var sqIdx = 0;
-var sqDeck = [];
-var sqCustom = ld('sq_custom', []);
-var sqDone = 0;
-
-function sqGetDeck(lv){
-  if(lv === 1) return SQ_L1.slice();
-  if(lv === 2) return SQ_L2.slice();
-  if(lv === 3) return SQ_L3.slice();
-  // Level 4: custom + pull from moments
-  var base = sqCustom.slice();
-  (moments||[]).forEach(function(m){
-    if(m.body && m.body.length > 20){
-      base.push('Tell me more about “' + (m.title||'this moment') + '” — what were you feeling underneath it all?');
-    }
-  });
-  if(!base.length) base = ['Add your first custom question above ♥'];
-  return base;
-}
-
-function sqSetLevel(lv){
-  sqLevel = lv;
-  sqRound = 1;
-  [1,2,3,4].forEach(function(n){
-    var b = document.getElementById('sq-lv-'+n);
-    if(b) b.classList.toggle('active', n === lv);
-  });
-  sqShuffle();
-  if(lv === 4) sqRenderCustom();
-  var cl = document.getElementById('sq-custom-list');
-  if(cl) cl.style.display = lv===4 ? 'flex' : 'none';
-  var ni = document.getElementById('sq-new-q');
-  if(ni) ni.closest('div').style.display = lv===4 ? 'flex' : 'none';
-}
-
-function sqShuffle(){
-  sqDeck = psShuffle(sqGetDeck(sqLevel));
-  sqIdx = 0;
-  sqDone = 0;
-  var card = $('sq-card');
-  if(card) card.classList.remove('flipped');
-  sqUpdateCount();
-}
-
-function sqNewRound(){
-  sqRound++;
-  sqShuffle();
-  var rs = $('sq-round-score');
-  if(rs) rs.textContent = 'Round ' + sqRound + ' 🔄';
-  setTimeout(function(){ if($('sq-round-score')) $('sq-round-score').textContent = ''; }, 2000);
-}
-
-function sqUpdateCount(){
-  var sn = $('sq-card-num'); var sd = $('sq-deck-size'); var sl = $('sq-round-label');
-  if(sn) sn.textContent = sqIdx + 1;
-  if(sd) sd.textContent = sqDeck.length;
-  if(sl) sl.textContent = 'Round ' + sqRound + ' · ' + (sqIdx+1) + ' / ' + sqDeck.length;
-}
-
-function sqFlip(){
-  var card = $('sq-card');
-  if(!card) return;
-  if(!card.classList.contains('flipped')){
-    $('sq-text').textContent = sqDeck[sqIdx % sqDeck.length];
-    card.classList.add('flipped');
-    sqDone++;
-  } else {
-    card.classList.remove('flipped');
-  }
-}
-
-function sqNext(){
-  var card = $('sq-card');
-  if(card) card.classList.remove('flipped');
-  sqIdx = (sqIdx + 1) % sqDeck.length;
-  sqUpdateCount();
-}
-
-function sqAddCustom(){
-  var inp = $('sq-new-q');
-  var v = inp ? inp.value.trim() : '';
-  if(!v){ alert('Type a question first ♥'); return; }
-  sqCustom.push(v);
-  sv('sq_custom', sqCustom);
-  saveData('sq_custom', sqCustom);
-  inp.value = '';
-  sqRenderCustom();
-  if(sqLevel === 4) sqShuffle();
-}
-
-function sqRenderCustom(){
-  var cl = $('sq-custom-list');
-  if(!cl) return;
-  cl.innerHTML = '';
-  sqCustom.forEach(function(q, i){
-    var d = document.createElement('div');
-    d.style.cssText = 'display:flex;gap:6px;align-items:center;font-size:.8rem;padding:4px 8px;background:var(--card);border:1px solid var(--soft);border-radius:8px';
-    var sp = document.createElement('span'); sp.textContent = q; sp.style.flex = '1';
-    var xb = document.createElement('button');
-    xb.textContent = '✕'; xb.type = 'button';
-    xb.style.cssText = 'background:none;border:1px solid var(--soft);border-radius:50%;width:20px;height:20px;padding:0;font-size:.65rem;cursor:pointer;color:#c79aab;flex-shrink:0';
-    xb.onclick = function(){ sqCustom.splice(i,1); sv('sq_custom',sqCustom); saveData('sq_custom',sqCustom); sqRenderCustom(); if(sqLevel===4) sqShuffle(); };
-    d.appendChild(sp); d.appendChild(xb); cl.appendChild(d);
-  });
-}
-
-// Init Story Questions
-(function(){
-  sqShuffle();
-  sqUpdateCount();
-  // hide custom UI until Level 4 is chosen
-  var cl = $('sq-custom-list'); if(cl) cl.style.display = 'none';
-  var ni = $('sq-new-q'); if(ni && ni.closest) ni.closest('div').style.display = 'none';
-  // regenerate L4 deck when moments change
-  var _origRM2 = renderMoments;
-  renderMoments = function(){ _origRM2.apply(null, arguments); if(sqLevel===4) sqShuffle(); };
-})();
 
 // ---- Truth or Dare (bonus) ----
 var tdMode='truth', tdDeck=psShuffle(TD_TRUTH), tdIdx=0;
@@ -3041,278 +2787,317 @@ function spWords(minLen, maxLen, limit){
 }
 function spReady(){
   var e = document.getElementById('sp-empty');
-  if(!e) return false;
-  var ok = spWords(3, 10, 10).length >= 3;
-  e.style.display = ok ? 'none' : 'block';
-  document.getElementById('sp-tabs').style.display = ok ? 'flex' : 'none';
+  // CW_QA bank is always present — crossword always has clues
+  var ok = typeof CW_QA !== 'undefined' && CW_QA.length >= 4;
+  if(e) e.style.display = ok ? 'none' : 'block';
+  var tabs = document.getElementById('sp-tabs');
+  if(tabs) tabs.style.display = ok ? 'flex' : 'none';
   return ok;
 }
 var spMade = {cw:false, ws:false, mw:false};
-function spInvalidate(){ spMade = {cw:false, ws:false, mw:false}; }
+function spInvalidate(){ spMade = {cw:false, ws:false}; }
+
+// Rebuild puzzles when moments change, and auto-build when Play Space opens
+(function(){
+  var _origRM = renderMoments;
+  renderMoments = function(){ _origRM.apply(null, arguments); spInvalidate(); };
+  var tabs = document.getElementById('sp-tabs');
+  var spDetails = tabs && tabs.closest('details');
+  if(spDetails){
+    spDetails.addEventListener('toggle', function(){
+      if(spDetails.open && !spMade.cw) cwNew();
+    });
+  }
+})();
 function spSwitch(t){
-  ['cw','ws','mw'].forEach(function(k){
-    document.getElementById('sp-tab-'+k).classList.toggle('active', k===t);
-    document.getElementById('sp-'+k).style.display = k===t ? 'block' : 'none';
+  ['cw','ws'].forEach(function(k){
+    var tab=document.getElementById('sp-tab-'+k);
+    var panel=document.getElementById('sp-'+k);
+    if(tab) tab.classList.toggle('active', k===t);
+    if(panel) panel.style.display = k===t ? 'block' : 'none';
   });
-  if(!spReady()) return;
   if(t==='cw' && !spMade.cw){ cwNew(); }
   if(t==='ws' && !spMade.ws){ wsNew(); }
-  if(t==='mw' && !spMade.mw){ mwNew(); }
 }
 
 // ---- Crossword ----
 var cwData = null;
+var cwMaxWords = 8;
+var cwTurn = 1;
+var cwScores = [0, 0];
+var cwHighScores = ld('cw_high', [0,0]);
+var cwSolvedWords = {};
+function cwSetDiff(btn){ document.querySelectorAll('.cw-diff').forEach(function(b){b.classList.remove('active');}); btn.classList.add('active'); cwMaxWords=+btn.dataset.words; cwNew(); }
+function cwSwitchTurn(){ cwTurn=cwTurn===1?2:1; cwUpdateTurnLabel(); }
+function cwUpdateTurnLabel(){
+  var p1=document.getElementById('cw-p1-name'),p2=document.getElementById('cw-p2-name');
+  var n1=p1?p1.value.trim()||'Her':'Her',n2=p2?p2.value.trim()||'Him':'Him';
+  var tl=document.getElementById('cw-turn-label'); if(tl) tl.textContent=(cwTurn===1?n1:n2)+"'s turn";
+  var b1=document.getElementById('cw-p1-box'),b2=document.getElementById('cw-p2-box');
+  if(b1) b1.style.boxShadow=cwTurn===1?'0 0 0 2px var(--accent)':'';
+  if(b2) b2.style.boxShadow=cwTurn===2?'0 0 0 2px var(--accent)':'';
+}
+function cwResetScores(){
+  cwScores=[0,0]; cwSolvedWords={}; cwTurn=1;
+  var s1=document.getElementById('cw-p1-score'),s2=document.getElementById('cw-p2-score');
+  if(s1)s1.textContent='0'; if(s2)s2.textContent='0';
+  var win=document.getElementById('cw-win'),msg=document.getElementById('cw-msg');
+  if(win)win.style.display='none'; if(msg)msg.textContent='';
+  document.querySelectorAll('.cw-clue').forEach(function(el){el.classList.remove('correct','wrong');});
+  document.querySelectorAll('.cw-clue-check').forEach(function(btn){btn.textContent='\u2713';btn.style.background='';btn.style.color='';btn.disabled=false;});
+  cwUpdateTurnLabel();
+}
+// ===== Crossword Q&A Bank =====
+var CW_QA = [
+  // Level 1 — Easy
+  { w:'NASTY',     q:'First name of the rapper in our first song "As Planned"',          level:1 },
+  { w:'PLANNED',   q:'What word follows "As" in our first song title?',                  level:1 },
+  { w:'BOWLING',   q:'Which lane-and-pin adventure is on our bucket list?',              level:1 },
+  { w:'KARAOKE',   q:'Which singing night is on our adventure list?',                    level:1 },
+  { w:'ESCAPE',    q:'What type of puzzle room is on our adventure list?',               level:1 },
+  { w:'PICNIC',    q:'What outdoor meal activity is on our list?',                       level:1 },
+  { w:'CYCLING',   q:'What two-wheeled adventure is on our bucket list?',                level:1 },
+  { w:'SUNSET',    q:'What beautiful end-of-day moment is on our bucket list?',          level:1 },
+  { w:'SADE',      q:'Which artist sings "By Your Side" on our playlist?',               level:1 },
+  { w:'ADELE',     q:'Which artist sings "Make You Feel My Love" on our playlist?',      level:1 },
+  { w:'SHEERAN',   q:'Ed _____ sings "Thinking Out Loud" on our playlist',               level:1 },
+  { w:'LEGEND',    q:'John _____ — artist with two songs on our playlist',               level:1 },
+  { w:'TRIPS',     q:'What section shows our travel plans?',                             level:1 },
+  { w:'SPINNER',   q:'What wheel in our board chooses our next date idea?',              level:1 },
+  { w:'HIKING',    q:'What trail-based outdoor adventure is on our list?',               level:1 },
+  // Level 2 — Medium
+  { w:'MOMENT',    q:'What do we save in "Our _____s" on the board?',                   level:2 },
+  { w:'GALLERY',   q:'Which section of our board stores all our photos?',               level:2 },
+  { w:'INCOMING',  q:'What section lists everything we still want to do?',              level:2 },
+  { w:'PLAYLIST',  q:'What section lists all our songs together?',                      level:2 },
+  { w:'READING',   q:'What shared activity has its own "Together" section?',            level:2 },
+  { w:'DISCOVERY', q:'What daily section gives us a new question each day?',            level:2 },
+  { w:'JIGSAW',    q:'What photo-based puzzle game is on our board?',                   level:2 },
+  { w:'DARE',      q:'Truth or _____ — the classic reveal card game',                   level:2 },
+  { w:'TRUTH',     q:'_____ or Dare — answer honestly, no lying',                       level:2 },
+  { w:'OCEAN',     q:'_____ Basket is a restaurant on our Incoming list',               level:2 },
+  { w:'KLOOF',     q:'Jazz at _____ House is an adventure on our list',                 level:2 },
+  { w:'ROMEO',     q:'Which Shakespeare lover is in our open-air cinema plans?',        level:2 },
+  { w:'SURPRISE',  q:'What type of weekend trip is on our travel list?',               level:2 },
+  { w:'NATURE',    q:'What type of day trip is on our travel list?',                   level:2 },
+  { w:'TOGETHER',  q:'What word completes "Cook a meal _____ " on our bucket list?',   level:2 },
+  // Level 3 — Hard
+  { w:'MILESTONE', q:'What type marks our biggest firsts — like First Date?',          level:3 },
+  { w:'LANGUAGE',  q:'What is the word after "love" for how we give affection?',       level:3 },
+  { w:'SUNRISE',   q:'We talked until what time of day on our very first call?',       level:3 },
+  { w:'TRUST',     q:'What quality do you build slowly and carefully in love?',        level:3 },
+  { w:'SAFETY',    q:'Feeling _____ is what deep love gives you',                      level:3 },
+  { w:'PROMISE',   q:'What do you make when you commit to doing something?',           level:3 },
+  { w:'CHOSEN',    q:'Love is a choice — you feel truly _____ when someone picks you', level:3 },
+  { w:'MEMORIES',  q:'What do moments in Our Moments section become over time?',       level:3 },
+  { w:'ROMANCE',   q:'What topic in our Tracker covers little loving gestures?',       level:3 },
+  { w:'CONFLICT',  q:'What topic covers how we repair after disagreements?',           level:3 },
+  { w:'HUMOUR',    q:'What topic covers our playfulness and laughter together?',       level:3 },
+  { w:'GROWING',   q:'What happens to us if we keep learning together?',              level:3 },
+  { w:'FEELINGS',  q:'What do we explore in Daily Discovery questions?',              level:3 },
+  { w:'TOGETHER',  q:'Cook a meal _____ — one of our adventures',                     level:3 },
+  { w:'SPIDERMAN', q:'Which superhero film is in our Open Air cinema plans?',         level:3 }
+];
+function cwGetQA(){
+  var maxLv = cwMaxWords<=8?1:cwMaxWords<=12?2:3;
+  return CW_QA.filter(function(e){return e.level<=maxLv;});
+}
+function cwQAMap(){
+  var m={};
+  cwGetQA().forEach(function(e){m[e.w]=e.q;});
+  return m;
+}
 function cwGen(){
-  var words = spWords(3, 9, 14);
-  if(words.length < 4) return null;
-  var N = 17, grid = [], r, c;
-  for(r=0;r<N;r++){ grid.push(new Array(N).fill(null)); }
-  function cell(rr,cc){ return (rr<0||cc<0||rr>=N||cc>=N) ? null : grid[rr][cc]; }
+  var qa=cwGetQA().slice().sort(function(){return Math.random()-0.5;});
+  var words=qa.map(function(e){return {w:e.w,src:e.q};});
+  if(words.length<4) return null;
+  var N=19,grid=[],r,c;
+  for(r=0;r<N;r++) grid.push(new Array(N).fill(null));
+  function cell(rr,cc){return(rr<0||cc<0||rr>=N||cc>=N)?null:grid[rr][cc];}
   function canPlace(w,row,col,dir){
-    var dr = dir==='d'?1:0, dc = dir==='a'?1:0;
-    if(row<0||col<0) return false;
-    if(cell(row-dr,col-dc)) return false;
-    var er = row+dr*(w.length-1), ec = col+dc*(w.length-1);
-    if(er>=N||ec>=N) return false;
-    if(cell(er+dr,ec+dc)) return false;
-    var cross = 0;
+    var dr=dir==='d'?1:0,dc=dir==='a'?1:0;
+    if(row<0||col<0)return false; if(cell(row-dr,col-dc))return false;
+    var er=row+dr*(w.length-1),ec=col+dc*(w.length-1);
+    if(er>=N||ec>=N)return false; if(cell(er+dr,ec+dc))return false;
+    var cross=0;
     for(var i=0;i<w.length;i++){
-      var rr=row+dr*i, cc=col+dc*i, cur=grid[rr][cc];
-      if(cur){ if(cur!==w[i]) return false; cross++; }
-      else {
-        if(dir==='a'){ if(cell(rr-1,cc)||cell(rr+1,cc)) return false; }
-        else { if(cell(rr,cc-1)||cell(rr,cc+1)) return false; }
-      }
+      var rr=row+dr*i,cc=col+dc*i,cur=grid[rr][cc];
+      if(cur){if(cur!==w[i])return false;cross++;}
+      else{if(dir==='a'){if(cell(rr-1,cc)||cell(rr+1,cc))return false;}else{if(cell(rr,cc-1)||cell(rr,cc+1))return false;}}
     }
-    return placed.length===0 || cross>0;
+    return placed.length===0||cross>0;
   }
-  var placed = [];
-  // longest / most frequent first
-  words.sort(function(a,b){ return b.w.length-a.w.length; });
-  words.forEach(function(it, ix){
-    var w = it.w;
+  var placed=[];
+  words.sort(function(a,b){return b.w.length-a.w.length;});
+  words.forEach(function(it){
+    if(placed.length>=cwMaxWords)return;
+    var w=it.w;
     if(!placed.length){
-      var row = N>>1, col = ((N-w.length)>>1);
-      if(canPlace(w,row,col,'a')){
-        for(var i=0;i<w.length;i++) grid[row][col+i]=w[i];
-        placed.push({w:w,row:row,col:col,dir:'a',src:it.src});
-      }
+      var row=N>>1,col=(N-w.length)>>1;
+      if(canPlace(w,row,col,'a')){for(var i=0;i<w.length;i++)grid[row][col+i]=w[i];placed.push({w:w,row:row,col:col,dir:'a',src:it.src});}
       return;
     }
-    var done = false;
-    for(var p=0;p<placed.length && !done;p++){
-      var P = placed[p];
-      for(var li=0;li<w.length && !done;li++){
-        for(var si=0;si<P.w.length && !done;si++){
-          if(P.w[si]!==w[li]) continue;
-          var dir = P.dir==='a'?'d':'a', rr, cc;
-          if(dir==='d'){ rr=P.row-li; cc=P.col+si; }
-          else { rr=P.row+si; cc=P.col-li; }
-          if(canPlace(w,rr,cc,dir)){
-            var dr = dir==='d'?1:0, dc = dir==='a'?1:0;
-            for(var k=0;k<w.length;k++) grid[rr+dr*k][cc+dc*k]=w[k];
-            placed.push({w:w,row:rr,col:cc,dir:dir,src:it.src});
-            done = true;
-          }
+    var done=false;
+    for(var p=0;p<placed.length&&!done;p++){
+      var P=placed[p];
+      for(var li=0;li<w.length&&!done;li++)for(var si=0;si<P.w.length&&!done;si++){
+        if(P.w[si]!==w[li])continue;
+        var dir=P.dir==='a'?'d':'a',rr,cc;
+        if(dir==='d'){rr=P.row-li;cc=P.col+si;}else{rr=P.row+si;cc=P.col-li;}
+        if(canPlace(w,rr,cc,dir)){
+          var dr=dir==='d'?1:0,dc=dir==='a'?1:0;
+          for(var k=0;k<w.length;k++)grid[rr+dr*k][cc+dc*k]=w[k];
+          placed.push({w:w,row:rr,col:cc,dir:dir,src:it.src});done=true;
         }
       }
     }
   });
-  if(placed.length < 4) return null;
-  // numbering
-  var num = 1, nums = {};
-  for(r=0;r<N;r++) for(c=0;c<N;c++){
-    if(!grid[r][c]) continue;
-    var startsA = !cell(r,c-1) && !!cell(r,c+1);
-    var startsD = !cell(r-1,c) && !!cell(r+1,c);
-    if(startsA || startsD){ nums[r+','+c] = num; num++; }
+  if(placed.length<4)return null;
+  var num=1,nums={};
+  for(r=0;r<N;r++)for(c=0;c<N;c++){
+    if(!grid[r][c])continue;
+    var sa=!cell(r,c-1)&&!!cell(r,c+1),sd=!cell(r-1,c)&&!!cell(r+1,c);
+    if(sa||sd){nums[r+','+c]=num;num++;}
   }
-  // bounding box
   var minR=N,maxR=0,minC=N,maxC=0;
-  for(r=0;r<N;r++) for(c=0;c<N;c++) if(grid[r][c]){
-    minR=Math.min(minR,r); maxR=Math.max(maxR,r);
-    minC=Math.min(minC,c); maxC=Math.max(maxC,c);
-  }
-  return {N:N, grid:grid, cell:cell, placed:placed, nums:nums, box:[minR,maxR,minC,maxC]};
+  for(r=0;r<N;r++)for(c=0;c<N;c++)if(grid[r][c]){minR=Math.min(minR,r);maxR=Math.max(maxR,r);minC=Math.min(minC,c);maxC=Math.max(maxC,c);}
+  return {N:N,grid:grid,cell:cell,placed:placed,nums:nums,box:[minR,maxR,minC,maxC]};
 }
 function cwNew(){
-  cwData = cwGen();
-  var wrap = document.getElementById('cw-grid-wrap');
-  var clues = document.getElementById('cw-clues');
-  document.getElementById('cw-msg').textContent = '';
-  if(!cwData){
-    wrap.innerHTML = '<p style="color:var(--mute);text-align:center">Not enough words in Our Moments yet for a crossword ♥</p>';
-    clues.innerHTML = '';
-    return;
+  cwSolvedWords={}; cwData=cwGen();
+  var wrap=document.getElementById('cw-grid-wrap'),clues=document.getElementById('cw-clues'),msg=document.getElementById('cw-msg'),win=document.getElementById('cw-win');
+  if(msg)msg.textContent=''; if(win)win.style.display='none';
+  if(!cwData){wrap.innerHTML='<p style="color:var(--mute);text-align:center">Not enough words yet \u2014 add more moments \u2665</p>';if(clues)clues.innerHTML='';return;}
+  spMade.cw=true;
+  var g=cwData.grid,b=cwData.box,cols=b[3]-b[2]+1;
+  var h='<div class="cw-grid" style="grid-template-columns:repeat('+cols+',28px)">';
+  for(var r=b[0];r<=b[1];r++)for(var c=b[2];c<=b[3];c++){
+    var n=cwData.nums[r+','+c];
+    if(!g[r][c])h+='<div class="cw-cell empty"></div>';
+    else h+='<div class="cw-cell">'+(n?'<span class="cw-num">'+n+'</span>':'')+'<input type="text" maxlength="2" data-r="'+r+'" data-c="'+c+'" autocomplete="off"></div>';
   }
-  spMade.cw = true;
-  var g = cwData.grid, b = cwData.box, rows = b[1]-b[0]+1, cols = b[3]-b[2]+1;
-  var h = '<div class="cw-grid" style="grid-template-columns:repeat('+cols+',28px)">';
-  for(var r=b[0]; r<=b[1]; r++) for(var c=b[2]; c<=b[3]; c++){
-    var n = cwData.nums[r+','+c];
-    if(!g[r][c]){ h += '<div class="cw-cell empty"></div>'; }
-    else h += '<div class="cw-cell">' + (n?'<span class="cw-num">'+n+'</span>':'') +
-      '<input type="text" maxlength="2" data-r="'+r+'" data-c="'+c+'" autocomplete="off"></div>';
+  h+='</div>'; wrap.innerHTML=h;
+  var cwActiveWord=null,cwCellMap={},inputs=wrap.querySelectorAll('input');
+  Array.prototype.forEach.call(inputs,function(inp){cwCellMap[inp.dataset.r+','+inp.dataset.c]=inp;});
+  function cwWordsAt(r,c){return cwData.placed.filter(function(P){var dr=P.dir==='d'?1:0,dc=P.dir==='a'?1:0;for(var i=0;i<P.w.length;i++)if((P.row+dr*i)===r&&(P.col+dc*i)===c)return true;return false;});}
+  function cwWordCells(P){var dr=P.dir==='d'?1:0,dc=P.dir==='a'?1:0,cells=[];for(var i=0;i<P.w.length;i++){var el=cwCellMap[(P.row+dr*i)+','+(P.col+dc*i)];if(el)cells.push(el);}return cells;}
+  function cwActivate(inp,pd){
+    var r=+inp.dataset.r,c=+inp.dataset.c,words=cwWordsAt(r,c);if(!words.length)return;
+    var chosen=null;
+    if(pd)chosen=words.filter(function(P){return P.dir===pd;})[0]||words[0];
+    else if(cwActiveWord&&words.indexOf(cwActiveWord.P)!==-1)chosen=cwActiveWord.P;
+    else chosen=words[0];
+    cwActiveWord={P:chosen,cells:cwWordCells(chosen)};
+    Array.prototype.forEach.call(wrap.querySelectorAll('input'),function(el){el.style.background='';});
+    cwActiveWord.cells.forEach(function(el){el.style.background='rgba(255,200,220,.35)';});
+    inp.style.background='rgba(230,59,111,.22)';
   }
-  h += '</div>';
-  wrap.innerHTML = h;
-
-  // ── Crossword navigation — cells move WITHIN their word, not to the next DOM cell ──
-  // Track which word+direction the user is currently filling
-  var cwActiveWord = null;  // {P, dir, cells[]} — cells are inputs in word order
-
-  function cwCellInput(inp){ return document.querySelector('#cw-grid-wrap input[data-r="'+inp.dataset.r+'"][data-c="'+inp.dataset.c+'"]'); }
-
-  // Build a cell lookup: 'r,c' → input element
-  var cwCellMap = {};
-  var inputs = wrap.querySelectorAll('input');
-  Array.prototype.forEach.call(inputs, function(inp){
-    cwCellMap[inp.dataset.r + ',' + inp.dataset.c] = inp;
-  });
-
-  // For a given cell find which words (across / down) pass through it
-  function cwWordsAt(r, c){
-    return cwData.placed.filter(function(P){
-      var dr = P.dir==='d'?1:0, dc = P.dir==='a'?1:0;
-      for(var i=0;i<P.w.length;i++) if((P.row+dr*i)===r && (P.col+dc*i)===c) return true;
-      return false;
-    });
-  }
-
-  // Build ordered inputs for a given word
-  function cwWordCells(P){
-    var dr = P.dir==='d'?1:0, dc = P.dir==='a'?1:0, cells = [];
-    for(var i=0;i<P.w.length;i++){
-      var el = cwCellMap[(P.row+dr*i)+','+(P.col+dc*i)];
-      if(el) cells.push(el);
-    }
-    return cells;
-  }
-
-  // Activate a word for the focused cell; prefer current direction, else toggle
-  function cwActivate(inp, preferDir){
-    var r = +inp.dataset.r, c = +inp.dataset.c;
-    var words = cwWordsAt(r, c);
-    if(!words.length) return;
-    var chosen = null;
-    if(preferDir){
-      chosen = words.find(function(P){ return P.dir === preferDir; }) || words[0];
-    } else if(cwActiveWord && words.indexOf(cwActiveWord.P) !== -1){
-      chosen = cwActiveWord.P;  // stay in same word
-    } else {
-      chosen = words[0];
-    }
-    cwActiveWord = { P: chosen, cells: cwWordCells(chosen) };
-    // Highlight all cells of active word
-    Array.prototype.forEach.call(wrap.querySelectorAll('input'), function(el){ el.style.background=''; });
-    cwActiveWord.cells.forEach(function(el){ el.style.background='rgba(255,200,220,.35)'; });
-    inp.style.background = 'rgba(230,59,111,.22)';
-  }
-
-  // Move focus within the active word
-  function cwMoveInWord(inp, delta){
-    if(!cwActiveWord) return false;
-    var idx = cwActiveWord.cells.indexOf(inp);
-    if(idx === -1) return false;
-    var next = cwActiveWord.cells[idx + delta];
-    if(next){ next.focus(); return true; }
-    return false;
-  }
-
-  Array.prototype.forEach.call(inputs, function(inp){
-    inp.addEventListener('focus', function(){ cwActivate(this, null); });
-    inp.addEventListener('click', function(){
-      // Second click on same focused cell — toggle Across ↔ Down
-      var r = +this.dataset.r, c = +this.dataset.c;
-      var words = cwWordsAt(r, c);
-      if(words.length > 1 && cwActiveWord){
-        var other = words.find(function(P){ return P !== cwActiveWord.P; });
-        if(other){ cwActiveWord = { P: other, cells: cwWordCells(other) }; cwActivate(this, other.dir); }
-      }
-    });
-    inp.addEventListener('input', function(){
-      this.value = this.value.replace(/[^a-zA-Z]/g,'').slice(-1).toUpperCase();
-      if(this.value){
-        // Advance to next cell IN THE SAME WORD
-        if(!cwMoveInWord(this, 1)){
-          // end of word — just keep focus here
-          this.focus();
-        }
-      }
-    });
-    inp.addEventListener('keydown', function(e){
-      if(e.key === 'Backspace'){
-        if(this.value){ this.value = ''; }
-        else { cwMoveInWord(this, -1); }
-        e.preventDefault();
-      }
-      if(e.key === 'ArrowRight' || e.key === 'ArrowDown'){
-        // Navigate inside word if word direction matches, else switch word direction
-        var dir = (e.key === 'ArrowRight') ? 'a' : 'd';
-        if(cwActiveWord && cwActiveWord.P.dir === dir){
-          cwMoveInWord(this, 1);
-        } else {
-          cwActivate(this, dir);
-        }
-        e.preventDefault();
-      }
-      if(e.key === 'ArrowLeft' || e.key === 'ArrowUp'){
-        var dir2 = (e.key === 'ArrowLeft') ? 'a' : 'd';
-        if(cwActiveWord && cwActiveWord.P.dir === dir2){
-          cwMoveInWord(this, -1);
-        } else {
-          cwActivate(this, dir2);
-        }
-        e.preventDefault();
-      }
-      if(e.key === 'Tab'){
-        // Tab cycles to the next word's first cell
-        e.preventDefault();
-        var allWords = cwData.placed;
-        if(!cwActiveWord){ if(allWords.length){ cwActiveWord={P:allWords[0],cells:cwWordCells(allWords[0])}; } return; }
-        var ci = allWords.indexOf(cwActiveWord.P);
-        var next = allWords[(ci + (e.shiftKey ? allWords.length-1 : 1)) % allWords.length];
-        var nc = cwWordCells(next);
-        if(nc.length){ cwActiveWord={P:next,cells:nc}; nc[0].focus(); }
-      }
+  function cwMoveInWord(inp,delta){if(!cwActiveWord)return false;var idx=cwActiveWord.cells.indexOf(inp);if(idx===-1)return false;var next=cwActiveWord.cells[idx+delta];if(next){next.focus();return true;}return false;}
+  Array.prototype.forEach.call(inputs,function(inp){
+    inp.addEventListener('focus',function(){cwActivate(this,null);});
+    inp.addEventListener('click',function(){var r=+this.dataset.r,c=+this.dataset.c,words=cwWordsAt(r,c);if(words.length>1&&cwActiveWord){var other=words.filter(function(P){return P!==cwActiveWord.P;})[0];if(other){cwActiveWord={P:other,cells:cwWordCells(other)};cwActivate(this,other.dir);}}});
+    inp.addEventListener('input',function(){this.value=this.value.replace(/[^a-zA-Z]/g,'').slice(-1).toUpperCase();if(this.value&&!cwMoveInWord(this,1))this.focus();});
+    inp.addEventListener('keydown',function(e){
+      if(e.key==='Backspace'){if(this.value)this.value='';else cwMoveInWord(this,-1);e.preventDefault();}
+      if(e.key==='ArrowRight'||e.key==='ArrowDown'){var d=e.key==='ArrowRight'?'a':'d';if(cwActiveWord&&cwActiveWord.P.dir===d)cwMoveInWord(this,1);else cwActivate(this,d);e.preventDefault();}
+      if(e.key==='ArrowLeft'||e.key==='ArrowUp'){var d2=e.key==='ArrowLeft'?'a':'d';if(cwActiveWord&&cwActiveWord.P.dir===d2)cwMoveInWord(this,-1);else cwActivate(this,d2);e.preventDefault();}
+      if(e.key==='Tab'){e.preventDefault();var all=cwData.placed;if(!cwActiveWord){if(all.length)cwActiveWord={P:all[0],cells:cwWordCells(all[0])};return;}var ci=all.indexOf(cwActiveWord.P);var nx=all[(ci+(e.shiftKey?all.length-1:1))%all.length];var nc=cwWordCells(nx);if(nc.length){cwActiveWord={P:nx,cells:nc};nc[0].focus();}}
     });
   });
-  var ac = [], dn = [];
+  var qaMap=cwQAMap();
+  var ac=[],dn=[];
   cwData.placed.forEach(function(P){
-    var clue = (cwData.nums[P.row+','+P.col]||'?') + '. ' + P.w.length + ' letters — from \u201C' + esc(P.src) + '\u201D';
-    (P.dir==='a'?ac:dn).push({clue:clue, P:P});
+    var clue=(cwData.nums[P.row+','+P.col]||'?')+'. '+(qaMap[P.w]||P.w.length+' letters');
+    (P.dir==='a'?ac:dn).push({clue:clue,P:P});
   });
-  function mk(list){ return list.sort(function(a,b){ return (cwData.nums[a.P.row+','+a.P.col]||0)-(cwData.nums[b.P.row+','+b.P.col]||0); })
-    .map(function(o){ return '<div class="cw-clue" data-word="'+o.P.w+'">'+o.clue+'</div>'; }).join(''); }
-  clues.innerHTML = '<h4>Across</h4>' + mk(ac) + '<h4>Down</h4>' + mk(dn);
+  function mkClues(list){
+    return list.sort(function(a,b){return (cwData.nums[a.P.row+','+a.P.col]||0)-(cwData.nums[b.P.row+','+b.P.col]||0);})
+      .map(function(o){
+        var solved=cwSolvedWords[o.P.w];
+        var safeW=o.P.w.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+        return '<div class="cw-clue-row"><div class="cw-clue'+(solved?' correct':'')+'" data-word="'+esc(o.P.w)+'">'+o.clue+'</div>'
+          +'<button class="cw-clue-check"'+(solved?' disabled':'')+' onclick="cwCheckWord(\''+safeW+'\')">\u2713</button></div>';
+      }).join('');
+  }
+  if(clues)clues.innerHTML='<h4>Across</h4>'+mkClues(ac)+'<h4>Down</h4>'+mkClues(dn);
+  cwUpdateTurnLabel(); cwUpdateHighscore();
 }
-function cwWordState(P){
-  var dr = P.dir==='d'?1:0, dc = P.dir==='a'?1:0, s = '';
+function cwGetInput(r,c){return document.querySelector('#cw-grid-wrap input[data-r="'+r+'"][data-c="'+c+'"]');}
+function cwWordState(P){var dr=P.dir==='d'?1:0,dc=P.dir==='a'?1:0,st='';for(var i=0;i<P.w.length;i++){var el=cwGetInput(P.row+dr*i,P.col+dc*i);st+=el&&el.value?el.value.toUpperCase():'.';}return st;}
+function cwCheckWord(word){
+  if(!cwData)return;
+  var P=null;cwData.placed.forEach(function(p){if(p.w===word)P=p;});if(!P)return;
+  var ok=cwWordState(P)===P.w;
+  var clueEl=document.querySelector('.cw-clue[data-word="'+word+'"]');
+  var checkBtn=clueEl&&clueEl.nextElementSibling;
+  if(ok){
+    if(clueEl){clueEl.classList.remove('wrong');clueEl.classList.add('correct');}
+    if(checkBtn){checkBtn.textContent='\u2713';checkBtn.style.background='var(--accent)';checkBtn.style.color='#fff';checkBtn.disabled=true;}
+    if(!cwSolvedWords[word]){
+      cwSolvedWords[word]=cwTurn;cwScores[cwTurn-1]++;
+      var sc=document.getElementById('cw-p'+cwTurn+'-score');if(sc)sc.textContent=cwScores[cwTurn-1];
+      cwCheckWin(); cwSwitchTurn();
+    }
+  }else{
+    if(clueEl){clueEl.classList.add('wrong');setTimeout(function(){if(clueEl)clueEl.classList.remove('wrong');},800);}
+    if(checkBtn){var ob=checkBtn.textContent;checkBtn.textContent='\u2717 Try again';setTimeout(function(){checkBtn.textContent=ob;},1000);}
+  }
+  cwUpdateHighscore();
+}
+function cwCheckAll(){
+  if(!cwData)return;
+  var anyWrong=false;
+  cwData.placed.forEach(function(P){if(cwSolvedWords[P.w])return;if(cwWordState(P)===P.w)cwCheckWord(P.w);else anyWrong=true;});
+  var msg=document.getElementById('cw-msg');if(msg)msg.textContent=anyWrong?'Some words still need work \u2665':'';
+}
+function cwRevealAll(){
+  if(!cwData)return;
+  cwData.placed.forEach(function(P){var dr=P.dir==='d'?1:0,dc=P.dir==='a'?1:0;for(var i=0;i<P.w.length;i++){var el=cwGetInput(P.row+dr*i,P.col+dc*i);if(el&&!el.value)el.value=P.w[i];}});
+  cwCheckAll();
+}
+function cwHint(){
+  if(!cwData)return;
+  var unsolved=cwData.placed.filter(function(P){return !cwSolvedWords[P.w];});
+  if(!unsolved.length){var msg=document.getElementById('cw-msg');if(msg)msg.textContent='All solved! ♥';return;}
+  var P=unsolved[Math.floor(Math.random()*unsolved.length)];
+  var dr=P.dir==='d'?1:0,dc=P.dir==='a'?1:0,revealed=false;
   for(var i=0;i<P.w.length;i++){
-    var el = cwData.grid ? document.querySelector('#cw-grid-wrap input[data-r="'+(P.row+dr*i)+'"][data-c="'+(P.col+dc*i)+'"]') : null;
-    s += el && el.value ? el.value.toUpperCase() : '.';
+    var el=cwGetInput(P.row+dr*i,P.col+dc*i);
+    if(el&&!el.value){el.value=P.w[i];el.style.color='#c9184a';revealed=true;break;}
   }
-  return s;
+  if(!revealed)cwCheckWord(P.w);
 }
-function cwCheck(){
-  if(!cwData) return;
-  var all = true;
-  cwData.placed.forEach(function(P){
-    var el = document.querySelector('#cw-clues .cw-clue[data-word="'+P.w+'"]');
-    var ok = cwWordState(P) === P.w;
-    if(el) el.classList.toggle('done', ok);
-    if(!ok) all = false;
-  });
-  document.getElementById('cw-msg').textContent = all
-    ? '🎉 All words correct — you know our story by heart 💘'
-    : 'Some words are still missing or wrong — keep going ♥';
+function cwCheckWin(){
+  if(!cwData)return;
+  if(Object.keys(cwSolvedWords).length<cwData.placed.length)return;
+  var n1=document.getElementById('cw-p1-name'),n2=document.getElementById('cw-p2-name');
+  var na=n1?n1.value.trim()||'Her':'Her',nb=n2?n2.value.trim()||'Him':'Him';
+  var s1=cwScores[0],s2=cwScores[1],winner=s1>s2?na:s2>s1?nb:'Both of you';
+  var win=document.getElementById('cw-win');
+  if(win){
+    document.getElementById('cw-win-title').textContent='\uD83C\uDF89 '+winner+' wins! \u2665';
+    document.getElementById('cw-win-sub').textContent=na+': '+s1+' words  \u00b7  '+nb+': '+s2+' words';
+    win.style.display='block';
+  }
+  if(s1>cwHighScores[0]||s2>cwHighScores[1]){cwHighScores=[Math.max(s1,cwHighScores[0]),Math.max(s2,cwHighScores[1])];sv('cw_high',cwHighScores);}
+  cwUpdateHighscore();
 }
+function cwUpdateHighscore(){
+  var el=document.getElementById('cw-highscore');if(!el)return;
+  var n1=document.getElementById('cw-p1-name'),n2=document.getElementById('cw-p2-name');
+  var na=n1?n1.value.trim()||'Her':'Her',nb=n2?n2.value.trim()||'Him':'Him';
+  el.textContent='Best \u2014 '+na+': '+cwHighScores[0]+' \u00b7 '+nb+': '+cwHighScores[1];
+}
+(function(){cwUpdateTurnLabel();cwUpdateHighscore();})();
 
 // ---- Word Search ----
 var wsData = null;
 var wsPick = null;
 function wsGen(){
-  var words = spWords(4, 10, 8);
+  // Use Q&A bank words (4–10 chars) so word search always has content
+  var qa = cwGetQA().filter(function(e){ return e.w.length >= 4 && e.w.length <= 10; });
+  qa = qa.slice().sort(function(){ return Math.random()-0.5; }).slice(0, 8);
+  var words = qa.map(function(e){ return {w: e.w}; });
   if(words.length < 4) return null;
   var N = 12, g = [], i, r, c;
   for(r=0;r<N;r++){ g.push(new Array(N).fill(null)); }
@@ -3414,86 +3199,6 @@ function wsTap(el){
   }
 }
 
-// ---- Missing Word ----
-var mwRounds = [], mwIdx = 0, mwScore = 0;
-function mwNew(){
-  mwRounds = []; mwIdx = 0; mwScore = 0;
-  (moments||[]).forEach(function(m){
-    var body = m.body || '';
-    if(body.length < 25) return;
-    // pick a keyword from this moment's own body
-    var candidates = {};
-    body.toUpperCase().replace(/[A-Z']+/g, function(w){
-      var c = w.replace(/'/g,'');
-      if(c.length >= 5 && !SP_STOP[c]) candidates[c] = (candidates[c]||0)+1;
-      return w;
-    });
-    var best = null, bestN = 0;
-    for(var k in candidates){ if(candidates[k] > bestN){ bestN = candidates[k]; best = k; } }
-    if(!best) return;
-    var re = new RegExp('\\b' + best.replace(/'/g,"'") + '\\b', 'i');
-    if(!re.test(body)) return;
-    var sent = body.replace(re, '_____');
-    if(sent === body) return;
-    mwRounds.push({ sent: sent, word: best, src: m.title || 'A moment' });
-  });
-  spMade.mw = true;
-  document.getElementById('mw-score').textContent = 0;
-  document.getElementById('mw-total').textContent = 0;
-  if(!mwRounds.length){
-    document.getElementById('mw-from').textContent = 'Write longer moment stories — a sentence or two each — and this game builds itself ♥';
-    document.getElementById('mw-sentence').textContent = '';
-    return;
-  }
-  mwRounds.sort(function(){ return Math.random()-0.5; });
-  mwShow();
-}
-function mwShow(){
-  var q = mwRounds[mwIdx];
-  document.getElementById('mw-from').textContent = 'From \u201C' + (q ? q.src : '') + '\u201D';
-  document.getElementById('mw-sentence').textContent = q ? q.sent : '';
-  document.getElementById('mw-ans').value = '';
-  document.getElementById('mw-feedback').textContent = '';
-}
-function mwCheck(){
-  if(!mwRounds.length) return;
-  var q = mwRounds[mwIdx];
-  var a = (document.getElementById('mw-ans').value || '').trim().toUpperCase().replace(/[^A-Z]/g,'');
-  var fb = document.getElementById('mw-feedback');
-  document.getElementById('mw-total').textContent = mwIdx + 1;
-  if(a === q.word){
-    mwScore++;
-    document.getElementById('mw-score').textContent = mwScore;
-    fb.textContent = 'Correct! It was \u201C' + q.word + '\u201D 💘';
-    fb.style.color = 'var(--accent)';
-  } else {
-    fb.textContent = 'Not quite — it was \u201C' + q.word + '\u201D';
-    fb.style.color = 'var(--mute)';
-  }
-}
-function mwNext(){
-  if(!mwRounds.length) return;
-  mwIdx = (mwIdx + 1) % mwRounds.length;
-  mwShow();
-}
-document.addEventListener('keydown', function(e){
-  if(e.key === 'Enter' && e.target && e.target.id === 'mw-ans'){ mwCheck(); }
-});
-(function(){
-  var chk = document.getElementById('mw-check');
-  if(chk) chk.onclick = mwCheck;
-  // regenerate puzzles when the moments change
-  var _origRM = renderMoments;
-  renderMoments = function(){ _origRM.apply(null, arguments); spInvalidate(); };
-  // build the first puzzle when the Play Space section is opened
-  var tabs = document.getElementById('sp-tabs');
-  var spDetails = tabs && tabs.closest('details');
-  if(spDetails){
-    spDetails.addEventListener('toggle', function(){
-      if(spDetails.open && !spMade.cw && spReady()) cwNew();
-    });
-  }
-})();
 
 // ===== Music player (YouTube IFrame API) =====
 (function(){
@@ -3551,12 +3256,14 @@ document.addEventListener('keydown', function(e){
     ytPlayer = new YT.Player('yt-iframe', {
       videoId: videoId,
       playerVars: {
-        autoplay: autoplay ? 1 : 0,
-        loop: 1,
-        playlist: videoId,  // required for loop to work
-        controls: 0,
+        autoplay:       autoplay ? 1 : 0,
+        loop:           1,
+        playlist:       videoId,
+        controls:       1,
+        rel:            0,
         modestbranding: 1,
-        origin: location.origin || '*'
+        enablejsapi:    1,
+        origin:         location.origin || location.href.split('/').slice(0,3).join('/')
       },
       events: {
         onReady: function(e){
@@ -3564,12 +3271,14 @@ document.addEventListener('keydown', function(e){
           if(autoplay) e.target.playVideo();
           updateBtn();
         },
-        onStateChange: function(){ updateBtn(); }
+        onStateChange: function(e){
+          if(e.data === 0){ e.target.seekTo(0); e.target.playVideo(); }
+          updateBtn();
+        }
       }
     });
   }
-
-  // Called by YouTube script after API loads
+    // Called by YouTube script after API loads
   window.onYouTubeIframeAPIReady = function(){
     window._ytApiReady = true;
     if(window._ytPending){
@@ -3721,7 +3430,18 @@ document.addEventListener('keydown', function(e){
 // ===== Playlist =====
 var playlist = ld('f_playlist', null);
 if(!Array.isArray(playlist) || !playlist.length){
-  playlist = [{ label: 'As Planned — Nasty C', url: 'https://youtu.be/NY0Dz6vGvbk' }];
+  playlist = [
+    { label: 'As Planned — Nasty C',                url: 'https://youtu.be/NY0Dz6vGvbk' },
+    { label: 'Die For You — The Weeknd',             url: 'https://youtu.be/mRD0-GxqHVo' },
+    { label: 'All Of Me — John Legend',              url: 'https://youtu.be/450p7goxZqg' },
+    { label: 'Thinking Out Loud — Ed Sheeran',       url: 'https://youtu.be/lp-EO5I60KA' },
+    { label: 'Come Through — H.E.R.',                url: 'https://youtu.be/eBXbBZvRvW0' },
+    { label: 'By Your Side — Sade',                  url: 'https://youtu.be/KBiOF3y0jLU' },
+    { label: 'Make You Feel My Love — Adele',        url: 'https://youtu.be/0put0_a--Ng' },
+    { label: 'Golden — Jill Scott',                  url: 'https://youtu.be/m0_bPY-mfpU' },
+    { label: 'Tonight — John Legend',                url: 'https://youtu.be/UmZADzNV7L4' },
+    { label: 'Best Part — Daniel Caesar ft. H.E.R.', url: 'https://youtu.be/MlEANFmhO9A' }
+  ];
   sv('f_playlist', playlist);
 }
 function savePlaylist(){ sv('f_playlist', playlist); saveData('f_playlist', playlist); }

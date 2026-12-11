@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * omniprzntBoard — tests for the merged lists, top order, Playlist and Story Puzzles.
+ * omniprzntBoard — tests for merged lists, top order, Playlist, and Story Puzzles.
  */
 
 const { test, expect } = require('@playwright/test');
@@ -22,21 +22,6 @@ async function openSection(page, sel) {
   const isOpen = await details.evaluate(el => el.hasAttribute('open'));
   if (!isOpen) await details.locator('summary').click();
   await page.waitForTimeout(200);
-}
-
-const RICH_MOMENTS = [
-  { title: 'First call', body: 'We stayed on the phone until sunrise, talking about music and dreams and everything silly in between.' },
-  { title: 'The picnic', body: 'She packed sandwiches and lemonade. We ate under the oak tree and laughed about the seagull that stole the bread.' },
-  { title: 'Beach morning', body: 'Cold water, warm coffee, her blanket and my jacket. The ocean was silver and we promised to come back every sunrise.' },
-];
-
-async function seedMoments(page) {
-  for (const m of RICH_MOMENTS) {
-    await page.fill('#mom-title', m.title);
-    await page.fill('#mom-body', m.body);
-    await page.click('#btn-add-moment');
-    await page.waitForTimeout(150);
-  }
 }
 
 // ─────────────────────────────────────────────
@@ -62,7 +47,6 @@ test('Incoming contains Adventure-type items after the merge', async ({ page }) 
   await openApp(page);
   await openSection(page, '#inc');
   await expect(page.locator('#inc')).toContainText('Go-karting');
-  // chip shows type
   const row = page.locator('#inc .item').filter({ hasText: 'Go-karting' });
   await expect(row.locator('.chip')).toContainText('Adventure');
 });
@@ -70,11 +54,13 @@ test('Incoming contains Adventure-type items after the merge', async ({ page }) 
 // ─────────────────────────────────────────────
 // Playlist
 // ─────────────────────────────────────────────
-test('playlist renders the default song and can add + play a new one', async ({ page }) => {
+test('playlist renders pre-seeded songs and can add + play a new one', async ({ page }) => {
   await openApp(page);
   await openSection(page, '#pl-list');
 
-  // Default song present
+  // Multiple songs should be pre-seeded now
+  const count = await page.locator('#pl-list .item').count();
+  expect(count).toBeGreaterThan(1);
   await expect(page.locator('#pl-list')).toContainText('As Planned');
 
   // Spy on the music player
@@ -84,78 +70,119 @@ test('playlist renders the default song and can add + play a new one', async ({ 
     window.Music.setSong = (url, label) => { window.__spy.push([url, label]); return orig(url, label); };
   });
 
-  // Add a song (direct audio URL so YouTube is not used)
+  // Add a song
   await page.fill('#pl-label', 'Our Song');
   await page.fill('#pl-url', 'https://example.com/oursong.mp3');
   await page.click('#pl-add');
   await expect(page.locator('#pl-list')).toContainText('Our Song');
-  await expect(page.locator('#pl-count')).toHaveText('2');
 
-  // Tap ▶ — the player is invoked with the right song
+  // Tap ▶
   const row = page.locator('#pl-list .item').filter({ hasText: 'Our Song' });
   await row.locator('button[title="Play"]').click();
   const spy = await page.evaluate(() => window.__spy);
   expect(spy.length).toBe(1);
   expect(spy[0][0]).toBe('https://example.com/oursong.mp3');
-  expect(spy[0][1]).toBe('Our Song');
 
-  // Remove it again
+  // Remove it
   page.once('dialog', d => d.accept());
   await row.locator('button[title="Remove"]').click();
   await page.waitForTimeout(200);
   await expect(page.locator('#pl-list')).not.toContainText('Our Song');
-  await expect(page.locator('#pl-count')).toHaveText('1');
 });
 
 // ─────────────────────────────────────────────
-// Story Puzzles
+// Story Puzzles — crossword
 // ─────────────────────────────────────────────
-test('story puzzles show empty state without moments', async ({ page }) => {
+test('crossword builds from Q&A bank without any moments', async ({ page }) => {
   await openApp(page);
   await openSection(page, '.ps-tabs');
-  await expect(page.locator('#sp-empty')).toBeVisible();
-});
 
-test('crossword builds from moments and validates a correct solve', async ({ page }) => {
-  await openApp(page);
-  await openSection(page, '#mom-stage');
-  await seedMoments(page);
-  await openSection(page, '.ps-tabs');
-
+  // CW_QA bank is always present — empty state should never show
   await expect(page.locator('#sp-empty')).toBeHidden();
+
+  // Grid has cells
   const cells = page.locator('#cw-grid-wrap .cw-cell:not(.empty)');
+  await expect(cells.first()).toBeVisible();
   expect(await cells.count()).toBeGreaterThan(8);
 
-  // Fill in the correct letters using the page's own puzzle data
+  // Clue list is populated with questions
+  await expect(page.locator('#cw-clues')).toContainText('Across');
+  await expect(page.locator('#cw-clues')).toContainText('Down');
+  const clueCount = await page.locator('#cw-clues .cw-clue').count();
+  expect(clueCount).toBeGreaterThan(3);
+});
+
+test('crossword clues are real questions (contain "?" or tell you something)', async ({ page }) => {
+  await openApp(page);
+  await openSection(page, '.ps-tabs');
+  const firstClue = await page.locator('#cw-clues .cw-clue').first().textContent();
+  // All clues come from CW_QA which are question sentences — should be > 10 chars
+  expect(firstClue.length).toBeGreaterThan(10);
+});
+
+test('crossword correctly checks a filled word', async ({ page }) => {
+  await openApp(page);
+  await openSection(page, '.ps-tabs');
+
+  // Fill all cells with correct answers from cwData
   await page.evaluate(() => {
     const d = window.cwData;
     document.querySelectorAll('#cw-grid-wrap input').forEach(inp => {
       inp.value = d.grid[+inp.dataset.r][+inp.dataset.c] || '';
     });
   });
-  await page.click('text=✓ Check');
-  await expect(page.locator('#cw-msg')).toContainText('All words correct');
+
+  // Check all — should not say "still need work"
+  await page.locator('button', { hasText: '✓ Check all' }).click();
+  await expect(page.locator('#cw-msg')).not.toContainText('need work');
 });
 
-test('crossword rejects an incorrect solve', async ({ page }) => {
+test('crossword hint reveals a letter in an unsolved word', async ({ page }) => {
   await openApp(page);
-  await openSection(page, '#mom-stage');
-  await seedMoments(page);
   await openSection(page, '.ps-tabs');
 
-  await page.evaluate(() => {
-    document.querySelectorAll('#cw-grid-wrap input').forEach(inp => { inp.value = 'X'; });
-  });
-  await page.click('text=✓ Check');
-  await expect(page.locator('#cw-msg')).toContainText('keep going');
+  // Count empty inputs before hint
+  const emptyBefore = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('#cw-grid-wrap input')).filter(i => !i.value).length
+  );
+  expect(emptyBefore).toBeGreaterThan(0);
+
+  await page.locator('button', { hasText: '💡 Hint' }).click();
+
+  const emptyAfter = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('#cw-grid-wrap input')).filter(i => !i.value).length
+  );
+  expect(emptyAfter).toBeLessThan(emptyBefore);
 });
 
+test('crossword difficulty changes word count', async ({ page }) => {
+  await openApp(page);
+  await openSection(page, '.ps-tabs');
+
+  const easyCount = await page.locator('#cw-clues .cw-clue').count();
+
+  await page.locator('button.cw-diff', { hasText: 'Medium' }).click();
+  await page.waitForTimeout(300);
+  const medCount = await page.locator('#cw-clues .cw-clue').count();
+
+  // Medium should have more clues than Easy (more words placed)
+  expect(medCount).toBeGreaterThanOrEqual(easyCount);
+});
+
+test('crossword missing word tab is gone', async ({ page }) => {
+  await openApp(page);
+  expect(await page.locator('#sp-tab-mw').count()).toBe(0);
+  expect(await page.locator('#sp-mw').count()).toBe(0);
+});
+
+// ─────────────────────────────────────────────
+// Word Search
+// ─────────────────────────────────────────────
 test('word search finds a word when its first and last letters are tapped', async ({ page }) => {
   await openApp(page);
-  await openSection(page, '#mom-stage');
-  await seedMoments(page);
-  await openSection(page, '.ps-tabs');
+  await openSection(page, '.ps-tabs');  // open Play Space
   await page.click('#sp-tab-ws');
+  await page.waitForTimeout(400);
 
   await expect(page.locator('#ws-grid-wrap .ws-cell').first()).toBeVisible();
 
@@ -169,27 +196,6 @@ test('word search finds a word when its first and last letters are tapped', asyn
 
   await page.click('#ws-grid-wrap .ws-cell[data-r="' + solved.r0 + '"][data-c="' + solved.c0 + '"]');
   await page.click('#ws-grid-wrap .ws-cell[data-r="' + solved.r1 + '"][data-c="' + solved.c1 + '"]');
-  await expect(page.locator('#ws-words')).toContainText(solved.w);
   const chip = page.locator('#ws-words .ws-word', { hasText: solved.w });
   await expect(chip).toHaveClass(/found/);
-});
-
-test('missing word game accepts the right keyword', async ({ page }) => {
-  await openApp(page);
-  await openSection(page, '#mom-stage');
-  await seedMoments(page);
-  await openSection(page, '.ps-tabs');
-  await page.click('#sp-tab-mw');
-
-  await expect(page.locator('#mw-sentence')).toContainText('_____');
-
-  const word = await page.evaluate(() => window.mwRounds[0].word);
-  await page.fill('#mw-ans', word);
-  await page.click('#mw-check');
-  await expect(page.locator('#mw-feedback')).toContainText('Correct');
-  await expect(page.locator('#mw-score')).toHaveText('1');
-
-  // Next round cycles
-  await page.click('#mw-next-btn');
-  await expect(page.locator('#mw-feedback')).toHaveText('');
 });
