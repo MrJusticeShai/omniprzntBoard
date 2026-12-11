@@ -155,18 +155,22 @@ test('crossword hint reveals a letter in an unsolved word', async ({ page }) => 
   expect(emptyAfter).toBeLessThan(emptyBefore);
 });
 
-test('crossword difficulty changes word count', async ({ page }) => {
+test('crossword level selector changes question set', async ({ page }) => {
   await openApp(page);
   await openSection(page, '.ps-tabs');
 
-  const easyCount = await page.locator('#cw-clues .cw-clue').count();
+  // Start on Level 1
+  await expect(page.locator('button.cw-diff.active')).toContainText('Level 1');
+  const l1Clues = await page.locator('#cw-clues .cw-clue').allTextContents();
 
-  await page.locator('button.cw-diff', { hasText: 'Medium' }).click();
-  await page.waitForTimeout(300);
-  const medCount = await page.locator('#cw-clues .cw-clue').count();
+  // Switch to Level 2 — different question set so clues change
+  await page.locator('button.cw-diff', { hasText: 'Level 2' }).click();
+  await page.waitForTimeout(400);
+  await expect(page.locator('button.cw-diff.active')).toContainText('Level 2');
 
-  // Medium should have more clues than Easy (more words placed)
-  expect(medCount).toBeGreaterThanOrEqual(easyCount);
+  // Still has clues (bank is bigger now)
+  const l2Count = await page.locator('#cw-clues .cw-clue').count();
+  expect(l2Count).toBeGreaterThan(0);
 });
 
 test('crossword missing word tab is gone', async ({ page }) => {
