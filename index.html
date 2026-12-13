@@ -982,25 +982,37 @@ function showQ(clearInput){
 
 function renderDiscoveryCards(){
   var c = document.getElementById('dnotes-cards'); if(!c) return;
+
+  // Remember which question indices are currently open before rebuilding
+  var openIndices = {};
+  c.querySelectorAll('.dc-card').forEach(function(card){
+    var body = card.querySelector('.dc-body');
+    if(body && body.style.display !== 'none'){
+      // the card's position in the DOM corresponds to rendered order,
+      // but we store by data-qi attribute we'll add below
+      var qi_attr = card.dataset.qi;
+      if(qi_attr !== undefined) openIndices[qi_attr] = true;
+    }
+  });
+
   var hasAny = false;
-  // Build new HTML without animation class to avoid flicker on re-render
   var html = '';
   qs.forEach(function(q, i){
     if(!dnotesArr[i] || !dnotesArr[i].trim()) return;
     hasAny = true;
     var isActive = (i === qi);
-    // Show a collapsed card — question number + first line preview; tap header to expand
     var preview = dnotesArr[i].trim().split('\n')[0].slice(0, 72);
     if(preview.length === 72) preview += '\u2026';
-    var openAttr = isActive ? ' data-open="1"' : '';
+    // Open if: active question, OR was open before this render
+    var shouldOpen = isActive || openIndices[String(i)];
     html +=
-      '<div class="ecard dc-card" style="animation:none;margin-bottom:8px"'+openAttr+'>'
+      '<div class="ecard dc-card" style="animation:none;margin-bottom:8px" data-qi="'+i+'">'
       + '<div class="dc-summary" onclick="dcToggle(this.parentNode)" style="display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;user-select:none;-webkit-user-select:none">'
       +   '<span style="font-size:.75rem;font-weight:700;color:var(--accent);flex-shrink:0">Q'+(i+1)+(isActive ? ' <span style="background:var(--accent);color:#fff;border-radius:999px;padding:1px 7px;font-size:.68rem">now</span>' : '')+'</span>'
       +   '<span class="dc-preview" style="font-size:.82rem;color:var(--mute);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(preview) + '</span>'
       +   '<span class="dc-chevron" style="font-size:.7rem;color:var(--mute);flex-shrink:0;transition:transform .2s">▾</span>'
       + '</div>'
-      + '<div class="dc-body" style="display:none;padding:0 12px 12px">'
+      + '<div class="dc-body" style="display:'+(shouldOpen?'block':'none')+';padding:0 12px 12px">'
       +   '<div style="font-size:.8rem;color:var(--mute);font-style:italic;margin-bottom:6px">' + esc(q) + '</div>'
       +   '<div class="ebody" style="white-space:pre-wrap">' + esc(dnotesArr[i]) + '</div>'
       +   '<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px">'
@@ -1013,11 +1025,14 @@ function renderDiscoveryCards(){
   if(!hasAny){
     html = '<p style="color:var(--mute);font-size:.88rem;text-align:center;padding:10px 0">Save a note above and it\'ll appear here, tied to its question ♥</p>';
   }
-  // Only touch the DOM if something actually changed
-  if(c.innerHTML !== html) c.innerHTML = html;
-  // Auto-open cards that are marked active or were previously open
-  c.querySelectorAll('.dc-card[data-open="1"]').forEach(function(card){
-    dcToggle(card, true);
+  c.innerHTML = html;
+  // Fix chevrons for cards that rendered open
+  c.querySelectorAll('.dc-card').forEach(function(card){
+    var body    = card.querySelector('.dc-body');
+    var chevron = card.querySelector('.dc-chevron');
+    if(body && body.style.display !== 'none' && chevron){
+      chevron.style.transform = 'rotate(180deg)';
+    }
   });
 }
 
