@@ -267,6 +267,32 @@ small{color:var(--mute)}
 #music-modal small{color:var(--mute);font-size:.8rem;line-height:1.4}
 #music-url{width:100%;font:inherit;font-size:.9rem;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:10px;padding:9px}
 #music-modal .mm-row{display:flex;gap:8px;justify-content:flex-end}
+/* ===== Manuscript ===== */
+.ms-wrap{display:flex;gap:0;min-height:60vh;border:1px solid var(--soft);border-radius:14px;overflow:hidden;background:var(--card)}
+.ms-sidebar{width:200px;min-width:160px;border-right:1px solid var(--soft);display:flex;flex-direction:column;background:rgba(0,0,0,.03);flex-shrink:0}
+.ms-sidebar-head{padding:12px 14px 8px;font-size:.78rem;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--soft)}
+.ms-ch-list{flex:1;overflow-y:auto;padding:6px 0}
+.ms-ch-btn{width:100%;background:none;border:none;text-align:left;padding:9px 14px;font:inherit;font-size:.8rem;color:var(--ink);cursor:pointer;line-height:1.35;border-left:3px solid transparent;transition:background .15s}
+.ms-ch-btn:hover{background:var(--soft)}
+.ms-ch-btn.active{border-left-color:var(--accent);background:rgba(230,59,111,.07);color:var(--accent);font-weight:600}
+.ms-ch-btn .ms-pov{display:block;font-size:.68rem;color:var(--mute);font-weight:400;margin-top:1px}
+.ms-ch-btn.active .ms-pov{color:var(--accent);opacity:.75}
+.ms-editor{flex:1;display:flex;flex-direction:column;min-width:0}
+.ms-editor-head{padding:14px 18px 10px;border-bottom:1px solid var(--soft);display:flex;flex-direction:column;gap:4px}
+.ms-title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ms-ch-title{font-size:1rem;font-weight:700;color:var(--ink);flex:1;min-width:0}
+.ms-title-input{font:inherit;font-size:1rem;font-weight:700;color:var(--ink);background:none;border:0;border-bottom:1px dashed var(--soft);outline:none;width:100%;padding:2px 0}
+.ms-title-input:focus{border-bottom-color:var(--accent)}
+.ms-pov-badge{font-size:.7rem;padding:3px 10px;border-radius:999px;background:var(--accent);color:#fff;white-space:nowrap;flex-shrink:0}
+.ms-meta{font-size:.72rem;color:var(--mute);display:flex;gap:12px;flex-wrap:wrap}
+.ms-draft{color:#f59e0b;font-weight:600}
+.ms-textarea{flex:1;width:100%;border:none;outline:none;resize:none;font:inherit;font-size:.95rem;line-height:1.85;color:var(--ink);background:transparent;padding:18px;min-height:380px;box-sizing:border-box}
+.ms-textarea::placeholder{color:var(--mute);font-style:italic}
+.ms-footer{padding:8px 18px;border-top:1px solid var(--soft);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ms-wordcount{font-size:.72rem;color:var(--mute)}
+.ms-save-btn{font:inherit;font-size:.78rem;border:0;border-radius:999px;background:var(--accent);color:#fff;padding:6px 18px;cursor:pointer}
+.ms-save-btn:disabled{opacity:.5;cursor:default}
+@media(max-width:520px){.ms-wrap{flex-direction:column}.ms-sidebar{width:100%;min-width:0;border-right:none;border-bottom:1px solid var(--soft)}.ms-ch-list{display:flex;flex-wrap:wrap;gap:4px;padding:8px}.ms-ch-btn{width:auto;border-left:none;border-bottom:3px solid transparent;border-radius:8px;padding:6px 12px}.ms-ch-btn.active{border-bottom-color:var(--accent)}}
 </style>
 
 <!-- Firebase SDK (compat mode for browser) -->
@@ -366,6 +392,33 @@ small{color:var(--mute)}
 </div>
 
 <!-- ===== Photo Gallery ===== -->
+<details id="manuscript-section"><summary>📖 Manuscript <span class="chip" id="ms-chip"></span></summary><div class="body">
+  <p style="font-size:.82rem;color:var(--mute);margin:0 0 12px">Our book — in progress. Every chapter is a draft. Autosaves every minute. Write freely.</p>
+  <div class="ms-wrap">
+    <div class="ms-sidebar">
+      <div class="ms-sidebar-head">Chapters</div>
+      <div class="ms-ch-list" id="ms-ch-list"></div>
+    </div>
+    <div class="ms-editor">
+      <div class="ms-editor-head">
+        <div class="ms-title-row">
+          <input class="ms-title-input" id="ms-title-input" placeholder="Chapter title…">
+          <span class="ms-pov-badge" id="ms-pov-badge"></span>
+        </div>
+        <div class="ms-meta">
+          <span class="ms-draft">✎ Draft</span>
+          <span id="ms-saved-at"></span>
+        </div>
+      </div>
+      <textarea class="ms-textarea" id="ms-textarea" placeholder="Start writing…"></textarea>
+      <div class="ms-footer">
+        <span class="ms-wordcount" id="ms-wordcount">0 words</span>
+        <button class="ms-save-btn" id="ms-save-btn" onclick="msSave()">Save ♥</button>
+      </div>
+    </div>
+  </div>
+</div></details>
+
 <details id="gallery-section"><summary>📸 Photo Gallery <span class="chip" id="gcount"></span></summary><div class="body">
 <div class="gbar">
 <button id="gvt" class="on">🃏 Table</button><button id="gvh">💗 Heart wall</button><button id="gvr">🎲 Surprise me</button>
@@ -1916,6 +1969,178 @@ function ttReset(){
   $('tt-card').classList.remove('flipped');
   ttDeck=psShuffle(TT_CARDS);ttIdx=0;
 }
+
+// ===== MANUSCRIPT =====
+var MS_CHAPTERS = [
+  { id:'ch1',   title:'Her Upbringing',              pov:'Her perspective',         part:null,  body:'' },
+  { id:'ch2',   title:'His Upbringing',              pov:'His perspective',         part:null,  body:'' },
+  { id:'ch3a',  title:'How We Met — Dream Version',  pov:'Fictional / Dreamy',      part:'Chapter 3 · Part 1', body:'' },
+  { id:'ch3b',  title:'How We Met — Boardroom',      pov:'The real story',          part:'Chapter 3 · Part 2', body:'' },
+  { id:'ch4',   title:'The Pull',                    pov:'His perspective',         part:null,  body:'' },
+  { id:'ch5',   title:'What She Saw',                pov:'Her perspective',         part:null,  body:'' },
+  { id:'ch6',   title:'The Space Between Us',        pov:'Third person',            part:null,  body:'' },
+  { id:'ch7',   title:'We',                          pov:'Shared — voices weave',   part:null,  body:'' }
+];
+
+var msChapters = [];        // loaded from storage
+var msActiveId = null;
+var msAutoTimer = null;
+var msTypingTimer = null;   // reset every keystroke; fires save after 60 s of inactivity
+
+function msLoad(){
+  var stored = ld('f_manuscript', null);
+  if(Array.isArray(stored) && stored.length){
+    // Merge stored bodies into the chapter template (preserving order + new chapters)
+    msChapters = MS_CHAPTERS.map(function(tmpl){
+      var found = stored.filter(function(c){ return c.id === tmpl.id; })[0];
+      return found ? Object.assign({}, tmpl, found) : Object.assign({}, tmpl);
+    });
+    // Append any user-added chapters not in template
+    stored.forEach(function(c){
+      if(!MS_CHAPTERS.some(function(t){ return t.id === c.id; })){
+        msChapters.push(c);
+      }
+    });
+  } else {
+    msChapters = MS_CHAPTERS.map(function(c){ return Object.assign({}, c); });
+  }
+}
+
+function msSaveToStore(){
+  sv('f_manuscript', msChapters);
+  saveData('f_manuscript', msChapters);
+  var el = document.getElementById('ms-saved-at');
+  if(el) el.textContent = 'Saved ' + new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+}
+
+function msStartAutoSave(){
+  clearTimeout(msTypingTimer);
+  // 60 s after last keystroke — auto save
+  msTypingTimer = setTimeout(function(){
+    msFlushActive();
+    msSaveToStore();
+  }, 60000);
+}
+
+// Flush the textarea value back into the chapter object
+function msFlushActive(){
+  if(!msActiveId) return;
+  var ta = document.getElementById('ms-textarea');
+  var ti = document.getElementById('ms-title-input');
+  var ch = msChapters.filter(function(c){ return c.id === msActiveId; })[0];
+  if(!ch) return;
+  if(ta) ch.body  = ta.value;
+  if(ti) ch.title = ti.value.trim() || ch.title;
+  ch.updatedAt = Date.now();
+}
+
+function msSave(){
+  msFlushActive();
+  msSaveToStore();
+  var btn = document.getElementById('ms-save-btn');
+  if(btn){ var orig=btn.textContent; btn.textContent='Saved ♥'; setTimeout(function(){ btn.textContent=orig; }, 1500); }
+}
+
+function msWordCount(text){
+  return (text || '').trim().split(/\s+/).filter(function(w){ return w.length > 0; }).length;
+}
+
+function msSelectChapter(id){
+  // Flush current before switching
+  msFlushActive();
+  msActiveId = id;
+  var ch = msChapters.filter(function(c){ return c.id === id; })[0];
+  if(!ch) return;
+
+  // Update sidebar active state
+  document.querySelectorAll('.ms-ch-btn').forEach(function(b){
+    b.classList.toggle('active', b.dataset.id === id);
+  });
+
+  // Update editor
+  var ta  = document.getElementById('ms-textarea');
+  var ti  = document.getElementById('ms-title-input');
+  var pov = document.getElementById('ms-pov-badge');
+  var wc  = document.getElementById('ms-wordcount');
+  var sa  = document.getElementById('ms-saved-at');
+  if(ti)  ti.value = ch.title;
+  if(ta)  ta.value = ch.body || '';
+  if(pov) pov.textContent = ch.pov;
+  if(wc)  wc.textContent = msWordCount(ch.body) + ' words';
+  if(sa)  sa.textContent = ch.updatedAt ? 'Last saved ' + new Date(ch.updatedAt).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : 'Not yet saved';
+}
+
+function msRenderSidebar(){
+  var list = document.getElementById('ms-ch-list');
+  if(!list) return;
+  list.innerHTML = '';
+  msChapters.forEach(function(ch, i){
+    var btn = document.createElement('button');
+    btn.className = 'ms-ch-btn' + (ch.id === msActiveId ? ' active' : '');
+    btn.dataset.id = ch.id;
+    var num = ch.part || ('Chapter ' + (i + 1));
+    btn.innerHTML = '<span>' + esc(num) + '<br>' + esc(ch.title) + '</span>'
+      + '<span class="ms-pov">' + esc(ch.pov) + '</span>';
+    btn.onclick = function(){ msSelectChapter(ch.id); };
+    list.appendChild(btn);
+  });
+  var chip = document.getElementById('ms-chip');
+  if(chip){
+    var written = msChapters.filter(function(c){ return c.body && c.body.trim().length > 0; }).length;
+    chip.textContent = written + '/' + msChapters.length;
+  }
+}
+
+function msRender(){
+  msRenderSidebar();
+  if(!msActiveId && msChapters.length) msActiveId = msChapters[0].id;
+  if(msActiveId) msSelectChapter(msActiveId);
+  // Wire up textarea listeners
+  var ta = document.getElementById('ms-textarea');
+  var ti = document.getElementById('ms-title-input');
+  var wc = document.getElementById('ms-wordcount');
+  if(ta){
+    ta.addEventListener('input', function(){
+      if(wc) wc.textContent = msWordCount(ta.value) + ' words';
+      msStartAutoSave();
+    });
+  }
+  if(ti){
+    ti.addEventListener('input', msStartAutoSave);
+  }
+}
+
+(function(){
+  msLoad();
+  // Render when section opens (so layout is correct)
+  var msDetails = document.getElementById('manuscript-section');
+  if(msDetails){
+    msDetails.addEventListener('toggle', function(){
+      if(msDetails.open) msRender();
+    });
+  }
+  // Hook applySnapshot for cross-device sync
+  var _origApplyMS = applySnapshot;
+  applySnapshot = function(data){
+    _origApplyMS(data);
+    if(Array.isArray(data['f_manuscript'])){
+      var remote = JSON.stringify(data['f_manuscript']);
+      if(remote !== JSON.stringify(msChapters)){
+        // Only update chapters the user isn't currently editing
+        data['f_manuscript'].forEach(function(rc){
+          var idx = msChapters.findIndex ? msChapters.findIndex(function(c){ return c.id === rc.id; })
+                  : (function(){ for(var i=0;i<msChapters.length;i++) if(msChapters[i].id===rc.id) return i; return -1; })();
+          if(idx === -1){ msChapters.push(rc); return; }
+          if(rc.id !== msActiveId){
+            msChapters[idx] = Object.assign({}, msChapters[idx], rc);
+          }
+        });
+        sv('f_manuscript', msChapters);
+        msRenderSidebar();
+      }
+    }
+  };
+})();
 
 // ===== PHOTO GALLERY (Cloudinary + Firestore) =====
 
