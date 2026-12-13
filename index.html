@@ -989,17 +989,18 @@ function renderDiscoveryCards(){
     if(!dnotesArr[i] || !dnotesArr[i].trim()) return;
     hasAny = true;
     var isActive = (i === qi);
-    // Show a collapsed card — question number + first line preview; tap to expand
+    // Show a collapsed card — question number + first line preview; tap header to expand
     var preview = dnotesArr[i].trim().split('\n')[0].slice(0, 72);
     if(preview.length === 72) preview += '\u2026';
+    var openAttr = isActive ? ' data-open="1"' : '';
     html +=
-      '<details class="ecard" style="animation:none;margin-bottom:8px;cursor:pointer">'
-      + '<summary style="display:flex;align-items:center;gap:8px;padding:10px 12px;list-style:none;outline:none">'
+      '<div class="ecard dc-card" style="animation:none;margin-bottom:8px"'+openAttr+'>'
+      + '<div class="dc-summary" onclick="dcToggle(this.parentNode)" style="display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;user-select:none;-webkit-user-select:none">'
       +   '<span style="font-size:.75rem;font-weight:700;color:var(--accent);flex-shrink:0">Q'+(i+1)+(isActive ? ' <span style="background:var(--accent);color:#fff;border-radius:999px;padding:1px 7px;font-size:.68rem">now</span>' : '')+'</span>'
-      +   '<span style="font-size:.82rem;color:var(--mute);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(preview) + '</span>'
-      +   '<span style="font-size:.7rem;color:var(--mute);flex-shrink:0">▾</span>'
-      + '</summary>'
-      + '<div style="padding:0 12px 12px">'
+      +   '<span class="dc-preview" style="font-size:.82rem;color:var(--mute);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(preview) + '</span>'
+      +   '<span class="dc-chevron" style="font-size:.7rem;color:var(--mute);flex-shrink:0;transition:transform .2s">▾</span>'
+      + '</div>'
+      + '<div class="dc-body" style="display:none;padding:0 12px 12px">'
       +   '<div style="font-size:.8rem;color:var(--mute);font-style:italic;margin-bottom:6px">' + esc(q) + '</div>'
       +   '<div class="ebody" style="white-space:pre-wrap">' + esc(dnotesArr[i]) + '</div>'
       +   '<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px">'
@@ -1007,13 +1008,27 @@ function renderDiscoveryCards(){
       +     '<button class="edel" data-dgo="'+i+'" style="color:var(--accent);border-color:var(--accent)">Go to Q'+(i+1)+'</button>'
       +   '</div>'
       + '</div>'
-      + '</details>';
+      + '</div>';
   });
   if(!hasAny){
     html = '<p style="color:var(--mute);font-size:.88rem;text-align:center;padding:10px 0">Save a note above and it\'ll appear here, tied to its question ♥</p>';
   }
   // Only touch the DOM if something actually changed
   if(c.innerHTML !== html) c.innerHTML = html;
+  // Auto-open cards that are marked active or were previously open
+  c.querySelectorAll('.dc-card[data-open="1"]').forEach(function(card){
+    dcToggle(card, true);
+  });
+}
+
+function dcToggle(card, forceOpen){
+  var body    = card.querySelector('.dc-body');
+  var chevron = card.querySelector('.dc-chevron');
+  var isOpen  = body && body.style.display !== 'none';
+  if(forceOpen === true && isOpen) return; // already open, don't close
+  var open = forceOpen === true ? true : !isOpen;
+  if(body)    body.style.display    = open ? 'block' : 'none';
+  if(chevron) chevron.style.transform = open ? 'rotate(180deg)' : '';
 }
 
 // Event delegation for discovery cards
