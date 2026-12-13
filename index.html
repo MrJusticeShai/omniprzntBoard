@@ -1005,13 +1005,13 @@ function renderMoments(){
   var nc=document.getElementById('n-moments'); if(nc) nc.textContent=moments.length;
   if(!moments.length){ S.innerHTML='<p style="color:var(--mute);text-align:center;padding:20px 0">No moments yet — add your first one above ♥</p>'; return; }
 
-  // Sort by date ascending (oldest first), undated fall to the end
+  // Sort by date descending (newest first), undated fall to the end
   var sorted = moments.slice().sort(function(a, b){
     var da = a.date || '', db = b.date || '';
     if(!da && !db) return 0;
     if(!da) return 1;
     if(!db) return -1;
-    return da < db ? -1 : da > db ? 1 : 0;
+    return da > db ? -1 : da < db ? 1 : 0;
   });
 
   // clientWidth is 0 when the <details> is closed — walk up to find a visible ancestor width
