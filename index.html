@@ -1004,16 +1004,31 @@ function renderMoments(){
   S.innerHTML = '';
   var nc=document.getElementById('n-moments'); if(nc) nc.textContent=moments.length;
   if(!moments.length){ S.innerHTML='<p style="color:var(--mute);text-align:center;padding:20px 0">No moments yet — add your first one above ♥</p>'; return; }
+
+  // Sort by date ascending (oldest first), undated fall to the end
+  var sorted = moments.slice().sort(function(a, b){
+    var da = a.date || '', db = b.date || '';
+    if(!da && !db) return 0;
+    if(!da) return 1;
+    if(!db) return -1;
+    return da < db ? -1 : da > db ? 1 : 0;
+  });
+
   // clientWidth is 0 when the <details> is closed — walk up to find a visible ancestor width
-  var W = S.clientWidth || S.closest('details[open]')&&S.parentElement.clientWidth || document.querySelector('main').clientWidth || 320;
+  var W = S.clientWidth || (S.closest('details[open]') && S.parentElement.clientWidth) || document.querySelector('main').clientWidth || 320;
   W = W || 320;
   var w = Math.min(180, W/2 - 14);
   var cols = Math.max(2, Math.floor(W / (w + 10)));
   var h = w * 1.25;
   var gx = (W - cols * w) / (cols + 1);
   S.style.setProperty('--mw', w + 'px');
-  S.style.height = (Math.ceil(moments.length / cols) * (h + 26) + 40) + 'px';
-  moments.forEach(function(m, i){
+  // Start with a calculated height; drag will expand it as needed
+  S.style.height = (Math.ceil(sorted.length / cols) * (h + 26) + 40) + 'px';
+  S.style.overflow = 'visible'; // cards are allowed to leave the stage boundary
+
+  sorted.forEach(function(m, i){
+    // find original index so saves/deletes still work correctly
+    var origIdx = moments.indexOf(m);
     var d = document.createElement('div'); d.className = 'mcard';
     d.style.animationDelay = (i * 70) + 'ms';
     d.style.left = (gx + (i % cols) * (w + gx) + Math.random() * 8 - 4) + 'px';
@@ -1040,19 +1055,36 @@ function renderMoments(){
       +   '</div>'
       + '</div>'
       + '</div>';
-    // drag
+    // drag — cards can move freely; stage expands to fit
     var sx,sy,ox,oy,mv=false,dn=false;
-    d.onpointerdown=function(e){if(e.target.tagName==='BUTTON'||e.target.tagName==='TEXTAREA')return;dn=true;mv=false;sx=e.clientX;sy=e.clientY;ox=d.offsetLeft;oy=d.offsetTop;d.setPointerCapture(e.pointerId);d.style.zIndex=++mz};
-    d.onpointermove=function(e){if(!dn)return;var dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>6)mv=true;if(mv){d.style.left=ox+dx+'px';d.style.top=oy+dy+'px';d.style.transform='rotate('+rot+'deg) scale(1.05)'}};
+    d.onpointerdown=function(e){
+      if(e.target.tagName==='BUTTON'||e.target.tagName==='TEXTAREA')return;
+      dn=true;mv=false;sx=e.clientX;sy=e.clientY;ox=d.offsetLeft;oy=d.offsetTop;
+      d.setPointerCapture(e.pointerId);d.style.zIndex=++mz;
+      // Let the stage grow freely while dragging
+      S.style.height='auto';S.style.minHeight=S.scrollHeight+'px';
+    };
+    d.onpointermove=function(e){
+      if(!dn)return;
+      var dx=e.clientX-sx,dy=e.clientY-sy;
+      if(Math.abs(dx)+Math.abs(dy)>6)mv=true;
+      if(mv){
+        d.style.left=ox+dx+'px';d.style.top=oy+dy+'px';
+        d.style.transform='rotate('+rot+'deg) scale(1.05)';
+        // Expand stage height if card is dragged below current bottom
+        var bottom=oy+dy+d.offsetHeight+20;
+        if(bottom>S.offsetHeight) S.style.minHeight=bottom+'px';
+      }
+    };
     d.onpointerup=function(){if(!dn)return;dn=false;d.style.transform='rotate('+rot+'deg)';if(!mv)d.classList.toggle('flip')};
     // button actions
     d.onclick=function(e){
       var a = e.target.dataset && e.target.dataset.a;
       if(!a) return;
       if(a === 'like'){
-        moments[i].liked = !moments[i].liked;
+        moments[origIdx].liked = !moments[origIdx].liked;
         saveData('f_moments', moments);
-        e.target.textContent = (moments[i].liked ? '♥' : '♡') + ' Love';
+        e.target.textContent = (moments[origIdx].liked ? '♥' : '♡') + ' Love';
       }
       if(a === 'edit'){
         var ta = d.querySelector('.medit');
@@ -1061,16 +1093,16 @@ function renderMoments(){
           ta.style.display = 'block'; body.style.display = 'none';
           e.target.textContent = '✓ Save';
         } else {
-          moments[i].body = ta.value;
+          moments[origIdx].body = ta.value;
           saveData('f_moments', moments);
           body.textContent = ta.value;
           ta.style.display = 'none'; body.style.display = '';
           e.target.textContent = '✏ Edit';
         }
       }
-      if(a === 'open'){ openMov(i, moments); }
+      if(a === 'open'){ openMov(origIdx, moments); }
       if(a === 'del'){
-        if(confirm('Remove this moment?')){ deleteMoment(i); }
+        if(confirm('Remove this moment?')){ deleteMoment(origIdx); }
       }
     };
     S.appendChild(d);
