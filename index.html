@@ -253,19 +253,7 @@ small{color:var(--mute)}
 #pzl-pick-grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;cursor:pointer;border:3px solid transparent;transition:border-color .15s}
 #pzl-pick-grid img:hover{border-color:var(--accent)}
 
-/* music bar css removed — using yt-mini */
-/* ===== YouTube mini player ===== */
-#yt-mini{position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:30;width:100%;max-width:720px;background:var(--card);border-top:1px solid var(--soft);box-shadow:0 -4px 24px rgba(0,0,0,.18);display:none;flex-direction:column;border-radius:16px 16px 0 0;overflow:hidden}
-#yt-mini-bar{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;user-select:none;-webkit-user-select:none}
-#yt-mini-bar .yt-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0;animation:pulse 2s ease-in-out infinite}
-@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
-#yt-mini-title{flex:1;font-size:.85rem;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#yt-mini-toggle{background:none;border:1px solid var(--soft);border-radius:999px;width:28px;height:28px;padding:0;color:var(--mute);cursor:pointer;font-size:.7rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .2s}
-#yt-mini-close{background:none;border:none;width:28px;height:28px;padding:0;color:var(--mute);cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-#yt-mini-close:hover{color:var(--accent)}
-#yt-frame-wrap{overflow:hidden;max-height:0;transition:max-height .3s ease}
-#yt-frame-wrap.open{max-height:420px}
-#yt-iframe-el{display:block;border:none;width:100%;aspect-ratio:16/9}
+
 /* ===== Manuscript ===== */
 .ms-wrap{display:flex;gap:0;min-height:60vh;border:1px solid var(--soft);border-radius:14px;overflow:hidden;background:var(--card)}
 .ms-sidebar{width:200px;min-width:160px;border-right:1px solid var(--soft);display:flex;flex-direction:column;background:rgba(0,0,0,.03);flex-shrink:0}
@@ -292,6 +280,20 @@ small{color:var(--mute)}
 .ms-save-btn{font:inherit;font-size:.78rem;border:0;border-radius:999px;background:var(--accent);color:#fff;padding:6px 18px;cursor:pointer}
 .ms-save-btn:disabled{opacity:.5;cursor:default}
 @media(max-width:520px){.ms-wrap{flex-direction:column}.ms-sidebar{width:100%;min-width:0;border-right:none;border-bottom:1px solid var(--soft)}.ms-ch-list{display:flex;flex-wrap:wrap;gap:4px;padding:8px}.ms-ch-btn{width:auto;border-left:none;border-bottom:3px solid transparent;border-radius:8px;padding:6px 12px}.ms-ch-btn.active{border-bottom-color:var(--accent)}}
+/* ===== Music player ===== */
+#music-bar{position:fixed;bottom:14px;left:14px;z-index:20;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--soft);border-radius:99px;padding:5px 14px 5px 10px;box-shadow:0 2px 8px rgba(0,0,0,.12);font-family:inherit;font-size:.78rem;color:var(--mute);max-width:calc(100vw - 140px)}
+#music-toggle{background:none;border:none;font-size:1.1rem;padding:0;cursor:pointer;line-height:1;color:var(--accent);flex-shrink:0}
+#music-toggle:hover{transform:scale(1.15)}
+#music-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;cursor:default}
+#music-change{background:none;border:none;font-size:.7rem;color:var(--mute);text-decoration:underline;padding:0;cursor:pointer;white-space:nowrap;flex-shrink:0}
+#music-change:hover{color:var(--accent);transform:none}
+#music-modal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:20px}
+#music-modal.show{display:flex}
+#music-modal .mm-box{background:var(--card);color:var(--ink);border-radius:18px;padding:24px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:12px}
+#music-modal h3{margin:0;font-size:1.1rem}
+#music-modal small{color:var(--mute);font-size:.8rem;line-height:1.4}
+#music-url{width:100%;font:inherit;font-size:.9rem;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:10px;padding:9px}
+#music-modal .mm-row{display:flex;gap:8px;justify-content:flex-end}
 </style>
 
 <!-- Firebase SDK (compat mode for browser) -->
@@ -328,15 +330,6 @@ small{color:var(--mute)}
 <div id="ideas-list" style="margin-top:10px"></div>
 </div></details>
 
-<details><summary>🎵 Playlist <span class="chip" id="pl-count"></span></summary><div class="body">
-<div style="display:flex;gap:8px;margin-bottom:10px">
-  <button id="pl-shuffle-btn" onclick="plShufflePlay()" style="font:inherit;border-radius:999px;background:var(--accent);color:#fff;border:0;padding:8px 18px;cursor:pointer;font-size:.85rem">🔀 Shuffle play</button>
-  <button id="pl-stop-btn" onclick="plStop()" style="display:none;font:inherit;border-radius:999px;background:none;color:var(--mute);border:1px solid var(--soft);padding:8px 18px;cursor:pointer;font-size:.85rem">■ Stop</button>
-</div>
-<div id="pl-list"></div>
-<div class="row" style="margin-top:10px"><input type="text" id="pl-label" autocomplete="off" placeholder="Song name…" style="min-width:110px"><input type="text" id="pl-url" autocomplete="off" placeholder="YouTube or audio link…"><button id="pl-add">Add ♥</button></div>
-<small style="color:var(--mute);display:block;margin-top:8px">Tap ▶ to play via the embedded YouTube player. If a song cuts off early, the rights holder has disabled full embedding — tap ↗ to open it in YouTube directly for full playback.</small>
-</div></details>
 
 <details><summary>✈️ Trips <span class="chip" id="n-trips"></span></summary><div class="body"><div id="v_Trip"></div></div></details>
 
@@ -364,7 +357,6 @@ small{color:var(--mute)}
 </div>
 <div id="dnotes-cards" style="margin-top:16px"></div>
 </div></details>
-
 
 
 <details><summary>🧭 Topic Tracker <span class="chip" id="n-topics"></span></summary><div class="body"><div class="scroll"><table id="tt"></table></div></div></details>
@@ -582,7 +574,6 @@ small{color:var(--mute)}
     <div id="ws-msg" class="ps-winner"></div>
   </div>
 
-
 </div></details>
 
 <details><summary>🧩 Jigsaw Puzzle</summary><div class="body">
@@ -659,21 +650,29 @@ small{color:var(--mute)}
 
 <button class="sync-badge" onclick="manualSync()" title="Tap to sync now"><span class="sync-dot" id="sdot"></span><span id="stxt">connecting…</span></button>
 
-<!-- YouTube mini player (fixed bottom) -->
-<div id="yt-mini">
-  <div id="yt-mini-bar">
-    <span class="yt-dot"></span>
-    <span id="yt-mini-title">Select a song ♥</span>
-    <button id="yt-mini-toggle" title="Expand / collapse">▼</button>
-    <button id="yt-mini-close" title="Stop & close">✕</button>
-  </div>
-  <div id="yt-frame-wrap">
-    <iframe id="yt-iframe-el" frameborder="0" allow="autoplay; fullscreen" allowfullscreen></iframe>
+
+<!-- Music player -->
+<div id="music-bar">
+  <button id="music-toggle" title="Play / Pause">▶</button>
+  <span id="music-title">As Planned — Nasty C ♪</span>
+  <button id="music-change">change</button>
+</div>
+<!-- Hidden YouTube player container -->
+<div id="yt-holder" style="position:fixed;width:1px;height:1px;bottom:0;left:0;overflow:hidden;opacity:0;pointer-events:none"></div>
+
+<!-- Change song modal -->
+<div id="music-modal">
+  <div class="mm-box">
+    <h3>🎵 Change our song</h3>
+    <small>Paste a YouTube link <em>or</em> a direct MP3/audio URL.<br>
+    e.g. https://youtu.be/abc123 · https://youtu.be/watch?v=abc123</small>
+    <input id="music-url" type="url" placeholder="https://youtu.be/… or https://…/song.mp3">
+    <div class="mm-row">
+      <button id="music-cancel" style="background:none;color:var(--mute);border:1px solid var(--soft);border-radius:999px;padding:8px 16px;font:inherit;cursor:pointer">Cancel</button>
+      <button id="music-save">Save ♥</button>
+    </div>
   </div>
 </div>
-
-
-
 <script>
 // Show warning if running from file:// (YouTube embeds require HTTP)
 if(location.protocol === 'file:'){
@@ -1407,7 +1406,6 @@ function addBook(){
   } catch(e){alert('Book error: '+e.message);}
 }
 renderBooks();
-
 
 var journalEntries = [];
 function renderJournal(){}
@@ -3720,231 +3718,233 @@ function wsTap(el){
   }
 }
 
-
-// ===== Music player (plain iframe — full playback) =====
+// ===== Music player (YouTube IFrame API) =====
 (function(){
-  var DEFAULT_YT_ID  = 'NY0Dz6vGvbk';
-  var DEFAULT_LABEL  = 'As Planned — Nasty C ♪';
+  var toggle    = $('music-toggle');
+  var titleEl   = $('music-title');
+  var changeBtn = $('music-change');
+  var modal     = $('music-modal');
+  var urlInp    = $('music-url');
+  var saveBtn   = $('music-save');
+  var cancelBtn = $('music-cancel');
 
-  var currentYtId    = ld('music_ytid',  DEFAULT_YT_ID);
-  var currentLabel   = ld('music_label', DEFAULT_LABEL);
-  var miniExpanded   = false;
+  // "As Planned" — Nasty C & Tellaman  (YouTube video ID)
+  var DEFAULT_YT_ID    = 'NY0Dz6vGvbk';
+  var DEFAULT_LABEL    = 'As Planned — Nasty C ♪';
 
+  var ytId    = ld('music_ytid',  DEFAULT_YT_ID);
+  var songUrl = ld('music_url',   '');       // fallback direct audio URL
+  var songLabel = ld('music_label', DEFAULT_LABEL);
+
+  var ytPlayer = null;   // YT.Player instance
+  var ytReady  = false;
+  var audio    = null;   // HTMLAudioElement used only for direct-URL fallback
+  var useYT    = true;   // true = YouTube mode, false = direct audio fallback
+
+  titleEl.textContent = songLabel;
+
+  // ── Extract YouTube video ID from various URL shapes ──
   function parseYtId(url){
     if(!url) return null;
     var m = url.match(/(?:youtu\.be\/|v=|\/embed\/)([A-Za-z0-9_-]{11})/);
     return m ? m[1] : null;
   }
 
-  function ytEmbedUrl(videoId){
-    // autoplay=1 works because user clicked; rel=0 no related; modestbranding=1
-    return 'https://www.youtube.com/embed/' + videoId
-      + '?autoplay=1&rel=0&modestbranding=1&fs=1';
+  // ── Build / rebuild the hidden YT iframe ──
+  function initYT(videoId, autoplay){
+    useYT = true;
+    if(ytPlayer && ytReady){
+      ytPlayer.loadVideoById({videoId: videoId, startSeconds: 0});
+      if(!autoplay) ytPlayer.pauseVideo();
+      return;
+    }
+    // Create a fresh div for the player
+    var holder = $('yt-holder');
+    holder.innerHTML = '<div id="yt-iframe"></div>';
+    // YT.Player may already be available if the API loaded
+    if(window.YT && window.YT.Player){
+      _makePlayer(videoId, autoplay);
+    } else {
+      // Queue it — onYouTubeIframeAPIReady will fire once API loads
+      window._ytPending = {id: videoId, autoplay: autoplay};
+    }
   }
 
-  function showMini(ytId, label){
-    currentYtId   = ytId;
-    currentLabel  = label;
-    sv('music_ytid',  ytId);
-    sv('music_label', label);
-    var mini  = document.getElementById('yt-mini');
-    var title = document.getElementById('yt-mini-title');
-    var frame = document.getElementById('yt-iframe-el');
-    if(title) title.textContent = label;
-    if(frame) frame.src = ytEmbedUrl(ytId);
-    if(mini)  mini.style.display = 'flex';
-    // Expand on first play
-    expand(true);
+  function _makePlayer(videoId, autoplay){
+    ytPlayer = new YT.Player('yt-iframe', {
+      videoId: videoId,
+      playerVars: {
+        autoplay:       autoplay ? 1 : 0,
+        loop:           1,
+        playlist:       videoId,
+        controls:       1,
+        rel:            0,
+        modestbranding: 1,
+        enablejsapi:    1,
+        origin:         location.origin || location.href.split('/').slice(0,3).join('/')
+      },
+      events: {
+        onReady: function(e){
+          ytReady = true;
+          if(autoplay) e.target.playVideo();
+          updateBtn();
+        },
+        onStateChange: function(e){
+          if(e.data === 0){ e.target.seekTo(0); e.target.playVideo(); }
+          updateBtn();
+        }
+      }
+    });
+  }
+    // Called by YouTube script after API loads
+  window.onYouTubeIframeAPIReady = function(){
+    window._ytApiReady = true;
+    if(window._ytPending){
+      _makePlayer(window._ytPending.id, window._ytPending.autoplay);
+      window._ytPending = null;
+    }
+  };
+
+  // ── Load the YouTube IFrame API script once ──
+  var ytApiFailed = false;
+  function loadYTApi(){
+    if(document.getElementById('yt-api-script')) return;
+    var sc = document.createElement('script');
+    sc.id  = 'yt-api-script';
+    sc.src = 'https://www.youtube.com/iframe_api';
+    sc.onerror = function(){ ytApiFailed = true; useYT = false; updateBtn(); };
+    // If the API hasn't loaded within 8 s assume we're offline
+    setTimeout(function(){
+      if(!ytReady && !window._ytApiReady){ ytApiFailed = true; useYT = false; updateBtn(); }
+    }, 8000);
+    document.head.appendChild(sc);
   }
 
-  function expand(open){
-    miniExpanded = open;
-    var wrap      = document.getElementById('yt-frame-wrap');
-    var toggleBtn = document.getElementById('yt-mini-toggle');
-    if(wrap)      wrap.classList.toggle('open', open);
-    if(toggleBtn) toggleBtn.textContent = open ? '▲' : '▼';
+  // ── Determine playing state ──
+  function isPlaying(){
+    if(useYT && ytPlayer && ytReady) return ytPlayer.getPlayerState() === 1;
+    if(!useYT && audio) return !audio.paused;
+    return false;
   }
 
-  // Bar tap toggles expand/collapse
-  var bar = document.getElementById('yt-mini-bar');
-  if(bar) bar.addEventListener('click', function(e){
-    if(e.target.id === 'yt-mini-close' || e.target.id === 'yt-mini-toggle') return;
-    expand(!miniExpanded);
-  });
+  function updateBtn(){
+    toggle.textContent = isPlaying() ? '⏸' : '▶';
+  }
 
-  var toggleBtn = document.getElementById('yt-mini-toggle');
-  if(toggleBtn) toggleBtn.onclick = function(e){
-    e.stopPropagation(); expand(!miniExpanded);
+  // ── Play ──
+  function tryPlay(){
+    if(useYT){
+      if(ytPlayer && ytReady){ ytPlayer.playVideo(); updateBtn(); }
+    } else if(audio){
+      var p = audio.play();
+      if(p && p.catch) p.catch(function(){});
+    }
+  }
+
+  // ── Pause ──
+  function doPause(){
+    if(useYT && ytPlayer && ytReady) ytPlayer.pauseVideo();
+    else if(audio) audio.pause();
+    updateBtn();
+  }
+
+  // ── Set a new song ──
+  function setSong(url, label){
+    ytInited = true;
+    var id = parseYtId(url);
+    if(id){
+      ytId = id; songUrl = ''; useYT = true;
+      sv('music_ytid', ytId); sv('music_url', ''); sv('music_label', label);
+      songLabel = label; titleEl.textContent = label;
+      initYT(ytId, true);
+    } else {
+      // Direct audio fallback (MP3 / OGG / etc.)
+      useYT = false; ytId = ''; songUrl = url;
+      sv('music_ytid', ''); sv('music_url', url); sv('music_label', label);
+      songLabel = label; titleEl.textContent = label;
+      if(!audio){ audio = new Audio(); audio.loop = true; }
+      audio.src = url; audio.load();
+      var p = audio.play();
+      if(p && p.catch) p.catch(function(){});
+    }
+    syncToFirestore();
+  }
+
+  // ── Toggle button ──
+  var ytInited = false;
+  toggle.onclick = function(){
+    if(ytApiFailed || (!ytId && !songUrl)){
+      // Offline or no song — remind user to add a direct audio URL
+      titleEl.textContent = 'No audio URL — add one in the Playlist ♥';
+      setTimeout(function(){ titleEl.textContent = songLabel; }, 3500);
+      return;
+    }
+    if(!ytInited && ytId){
+      // First press — initialise the player and autoplay
+      ytInited = true;
+      loadYTApi();
+      initYT(ytId, true);
+      // updateBtn will fire from onReady/onStateChange
+      return;
+    }
+    if(isPlaying()) doPause(); else tryPlay();
+    updateBtn();
   };
 
-  var closeBtn = document.getElementById('yt-mini-close');
-  if(closeBtn) closeBtn.onclick = function(e){
-    e.stopPropagation();
-    var frame = document.getElementById('yt-iframe-el');
-    var mini  = document.getElementById('yt-mini');
-    if(frame) frame.src = ''; // stop playback
-    if(mini)  mini.style.display = 'none';
+  // ── Modal ──
+  function openModal(){
+    urlInp.value = ytId ? 'https://youtu.be/' + ytId : (songUrl || '');
+    modal.classList.add('show');
+    setTimeout(function(){ urlInp.focus(); }, 100);
+  }
+  function closeModal(){ modal.classList.remove('show'); }
+  changeBtn.onclick = openModal;
+  cancelBtn.onclick = closeModal;
+  modal.addEventListener('click', function(e){ if(e.target===modal) closeModal(); });
+
+  saveBtn.onclick = function(){
+    var url = urlInp.value.trim();
+    if(!url){ alert('Paste a song URL first ♥'); return; }
+    var id = parseYtId(url);
+    var label = id ? (url.split('?')[0].split('/').pop() || 'Our song') + ' ♪' : (url.split('/').pop().split('?')[0].replace(/\.[^.]+$/,'') || 'Our song') + ' ♪';
+    setSong(url, label);
+    closeModal();
   };
 
-  // Expose setSong for the Playlist section and shuffle play
-  window.Music = {
-    setSong: function(url, label){
-      var id = parseYtId(url);
-      if(!id){ alert('Only YouTube links are supported for in-app playback \u2665'); return; }
-      showMini(id, label);
-      // Firestore sync
-      if(window._musicSyncToFirestore) window._musicSyncToFirestore(id, label);
-    },
-    isPlaying: function(){ return miniExpanded; }
-  };
-
-  // Firestore sync helper (called from setSong)
-  window._musicSyncToFirestore = function(ytId, label){
+  // ── Firestore sync ──
+  function syncToFirestore(){
     if(!db) return;
     db.collection('usapp').doc('state').set({
-      music_ytid: ytId, music_label: label
+      music_ytid: ytId||'', music_url: songUrl||'', music_label: songLabel
     },{merge:true}).catch(function(e){ console.warn('music sync:',e); });
-  };
-
-  // Apply remote music state
-  var _origApplyMusic = applySnapshot;
-  applySnapshot = function(data){
-    _origApplyMusic(data);
-    var remId    = data['music_ytid']  || '';
-    var remLabel = data['music_label'] || DEFAULT_LABEL;
-    if(remId && remId !== currentYtId){
-      // Other device changed song — update title + frame silently (no expand)
-      currentYtId   = remId;
-      currentLabel  = remLabel;
-      sv('music_ytid',  remId);
-      sv('music_label', remLabel);
-      var title = document.getElementById('yt-mini-title');
-      var frame = document.getElementById('yt-iframe-el');
-      var mini  = document.getElementById('yt-mini');
-      if(title) title.textContent = remLabel;
-      if(frame && miniExpanded) frame.src = ytEmbedUrl(remId);
-      if(mini)  mini.style.display = 'flex';
-    }
-  };
-
-  // If we have a remembered song, show the bar (collapsed) on load
-  if(currentYtId){
-    var mini  = document.getElementById('yt-mini');
-    var title = document.getElementById('yt-mini-title');
-    if(mini)  mini.style.display = 'flex';
-    if(title) title.textContent  = currentLabel;
   }
-})();
-// ===== Playlist =====
-var playlist = ld('f_playlist', null);
-if(!Array.isArray(playlist) || !playlist.length){
-  playlist = [
-    { label: 'As Planned — Nasty C',  url: 'https://youtu.be/NY0Dz6vGvbk' },
-    { label: 'High Fives — Drake',    url: 'https://youtu.be/_tlMz8sTFMs' }
-  ];
-  sv('f_playlist', playlist);
-}
-function savePlaylist(){ sv('f_playlist', playlist); saveData('f_playlist', playlist); }
-function renderPlaylist(){
-  var st = document.getElementById('pl-list'); if(!st) return;
-  st.innerHTML = '';
-  var cur = ld('music_label', '');
-  playlist.forEach(function(p, i){
-    var d = document.createElement('div');
-    d.className = 'item';
-    if(cur && p.label === cur) d.style.background = 'rgba(230,59,111,.08)';
-    var b = document.createElement('button');
-    b.type = 'button'; b.textContent = '▶';
-    b.style.cssText = 'background:none;border:1px solid var(--soft);border-radius:50%;width:26px;height:26px;min-width:26px;padding:0;color:var(--accent);cursor:pointer;font-size:.7rem;line-height:1';
-    b.title = 'Play';
-    b.onclick = function(e){ e.stopPropagation(); window.Music && window.Music.setSong(p.url, p.label); renderPlaylist(); };
-    var sp = document.createElement('span'); sp.textContent = p.label; sp.style.flex='1';
-    // Open in YouTube button
-    var yt = document.createElement('a');
-    yt.href = p.url; yt.target = '_blank'; yt.rel = 'noopener';
-    yt.textContent = '↗';
-    yt.title = 'Open in YouTube';
-    yt.style.cssText = 'background:none;color:var(--mute);border:1px solid var(--soft);border-radius:50%;width:22px;height:22px;min-width:22px;padding:0;font-size:.72rem;line-height:22px;flex-shrink:0;cursor:pointer;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center';
-    var x = document.createElement('button');
-    x.type = 'button'; x.textContent = '✕';
-    x.style.cssText = 'background:none;color:#c79aab;border:1px solid var(--soft);border-radius:50%;width:22px;height:22px;min-width:22px;padding:0;font-size:.72rem;line-height:1;flex-shrink:0;margin-left:auto;cursor:pointer;font-family:inherit';
-    x.title = 'Remove';
-    x.onclick = function(e){ e.stopPropagation();
-      if(!confirm('Remove "' + p.label + '" from the playlist?')) return;
-      playlist.splice(i, 1); savePlaylist(); renderPlaylist();
-    };
-    d.appendChild(b); d.appendChild(sp); d.appendChild(yt); d.appendChild(x);
-    st.appendChild(d);
-  });
-  var c = document.getElementById('pl-count');
-  if(c) c.textContent = playlist.length;
-}
-(function(){
-  var lbl = document.getElementById('pl-label');
-  var url = document.getElementById('pl-url');
-  var add = document.getElementById('pl-add');
-  if(!add) return;
-  add.onclick = function(){
-    var l = (lbl.value || '').trim();
-    var u = (url.value || '').trim();
-    if(!l || !u){ alert('Give the song a name and a link ♥'); return; }
-    if(!/^https?:\/\//.test(u)){ alert('That link doesn\'t look right — paste a YouTube or audio URL ♥'); return; }
-    playlist.push({ label: l, url: u });
-    savePlaylist(); renderPlaylist();
-    lbl.value = ''; url.value = '';
-  };
-  renderPlaylist();
 
-  // ── Shuffle play ──────────────────────────────────────────
-  var plShuffleOrder = [];
-  var plShuffleIdx   = 0;
-  var plShuffleActive = false;
-
-  // Called by the YT player onStateChange when a song ends (data===0)
-  // We wire in here by patching the existing onStateChange behaviour
-  function plOnSongEnd(){
-    if(!plShuffleActive) return;
-    plShuffleIdx = (plShuffleIdx + 1) % plShuffleOrder.length;
-    var next = plShuffleOrder[plShuffleIdx];
-    window.Music && window.Music.setSong(next.url, next.label);
-    renderPlaylist();
-  }
-  // Expose so the YT player can call it
-  window.plOnSongEnd = plOnSongEnd;
-
-  window.plShufflePlay = function(){
-    if(!playlist.length){ alert('Add some songs first ♥'); return; }
-    plShuffleActive = true;
-    // Fisher-Yates shuffle
-    var arr = playlist.slice();
-    for(var i=arr.length-1;i>0;i--){
-      var j=Math.floor(Math.random()*(i+1)), tmp=arr[i]; arr[i]=arr[j]; arr[j]=tmp;
-    }
-    plShuffleOrder = arr;
-    plShuffleIdx = 0;
-    var first = plShuffleOrder[0];
-    window.Music && window.Music.setSong(first.url, first.label);
-    var stopBtn = document.getElementById('pl-stop-btn');
-    if(stopBtn) stopBtn.style.display = '';
-    renderPlaylist();
-  };
-
-  window.plStop = function(){
-    plShuffleActive = false;
-    var stopBtn = document.getElementById('pl-stop-btn');
-    if(stopBtn) stopBtn.style.display = 'none';
-  };
-
-  // Keep the Playlist in sync between devices
   var _origApply = applySnapshot;
   applySnapshot = function(data){
     _origApply(data);
-    var remP = data['f_playlist'];
-    if(Array.isArray(remP) && JSON.stringify(remP) !== JSON.stringify(playlist)){
-      playlist = remP; sv('f_playlist', playlist); renderPlaylist();
+    var remId    = data['music_ytid']  || '';
+    var remUrl   = data['music_url']   || '';
+    var remLabel = data['music_label'] || DEFAULT_LABEL;
+    if(remId && remId !== ytId){
+      ytId = remId; sv('music_ytid', ytId); sv('music_label', remLabel);
+      songLabel = remLabel; titleEl.textContent = remLabel;
+      initYT(ytId, false);
+    } else if(remUrl && remUrl !== songUrl){
+      setSong(remUrl, remLabel);
     }
   };
+
+  // Expose the player API for the Playlist section
+  window.Music = { setSong: setSong, isPlaying: isPlaying };
+
+  // ── Init on load ──
+  // Load the YT API script silently so it's ready when the user taps ▶
+  loadYTApi();
+  // Don't autoplay on load — browsers block it; the ▶ button handles first play
+  titleEl.textContent = songLabel;
+  updateBtn();
 })();
+
 </script>
 </body>
 </html>

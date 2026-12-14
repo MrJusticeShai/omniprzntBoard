@@ -27,13 +27,13 @@ async function openSection(page, sel) {
 // ─────────────────────────────────────────────
 // Section structure
 // ─────────────────────────────────────────────
-test('top sections are Done, Incoming, Date Spinner, Playlist in order', async ({ page }) => {
+test('top sections are Done, Incoming, Date Spinner in order', async ({ page }) => {
   await openApp(page);
   const summaries = await page.locator('main > details > summary').allTextContents();
   expect(summaries[0]).toContain('Done');
   expect(summaries[1]).toContain('Incoming');
   expect(summaries[2]).toContain('Date Spinner');
-  expect(summaries[3]).toContain('Playlist');
+  expect(summaries.join('|')).not.toContain('Playlist');
 });
 
 test('Adventure Bucket List section is removed', async ({ page }) => {
@@ -49,44 +49,6 @@ test('Incoming contains Adventure-type items after the merge', async ({ page }) 
   await expect(page.locator('#inc')).toContainText('Go-karting');
   const row = page.locator('#inc .item').filter({ hasText: 'Go-karting' });
   await expect(row.locator('.chip')).toContainText('Adventure');
-});
-
-// ─────────────────────────────────────────────
-// Playlist
-// ─────────────────────────────────────────────
-test('playlist renders pre-seeded songs and can add + play a new one', async ({ page }) => {
-  await openApp(page);
-  await openSection(page, '#pl-list');
-
-  // Exactly two songs pre-seeded: As Planned and High Fives
-  await expect(page.locator('#pl-list')).toContainText('As Planned');
-  await expect(page.locator('#pl-list')).toContainText('High Fives');
-
-  // Spy on the music player
-  await page.evaluate(() => {
-    window.__spy = [];
-    const orig = window.Music.setSong;
-    window.Music.setSong = (url, label) => { window.__spy.push([url, label]); return orig(url, label); };
-  });
-
-  // Add a song
-  await page.fill('#pl-label', 'Our Song');
-  await page.fill('#pl-url', 'https://example.com/oursong.mp3');
-  await page.click('#pl-add');
-  await expect(page.locator('#pl-list')).toContainText('Our Song');
-
-  // Tap ▶
-  const row = page.locator('#pl-list .item').filter({ hasText: 'Our Song' });
-  await row.locator('button[title="Play"]').click();
-  const spy = await page.evaluate(() => window.__spy);
-  expect(spy.length).toBe(1);
-  expect(spy[0][0]).toBe('https://example.com/oursong.mp3');
-
-  // Remove it
-  page.once('dialog', d => d.accept());
-  await row.locator('button[title="Remove"]').click();
-  await page.waitForTimeout(200);
-  await expect(page.locator('#pl-list')).not.toContainText('Our Song');
 });
 
 // ─────────────────────────────────────────────
