@@ -289,6 +289,10 @@ small{color:var(--mute)}
 </head>
 <body>
 <div class="hearts" id="hearts" aria-hidden="true"></div>
+<div id="file-warning" style="display:none;position:fixed;top:0;left:0;right:0;z-index:999;background:#c9184a;color:#fff;text-align:center;padding:10px 16px;font-size:.82rem;line-height:1.5">
+  ⚠️ Songs won't play from a file:// URL. Run <code style="background:rgba(255,255,255,.2);padding:2px 6px;border-radius:4px">npm start</code> in the project folder, then open <strong>http://localhost:3000</strong>
+  <button onclick="this.parentNode.style.display='none'" style="margin-left:12px;background:rgba(255,255,255,.25);border:none;color:#fff;border-radius:4px;padding:3px 10px;cursor:pointer;font:inherit;font-size:.8rem">✕</button>
+</div>
 <main>
 <h1>Us <span class="beat">💛</span></h1>
 <p class="sub">Babyydiamond · beautifulGirl · thabyBear</p>
@@ -667,6 +671,12 @@ small{color:var(--mute)}
 
 
 <script>
+// Show warning if running from file:// (YouTube embeds require HTTP)
+if(location.protocol === 'file:'){
+  var fw = document.getElementById('file-warning');
+  if(fw) fw.style.display = 'block';
+}
+
 // ===== FIREBASE CONFIG =====
 // Get these from: Firebase Console → ⚙ Project Settings → General → Your apps → Web app config
 var FB = {
