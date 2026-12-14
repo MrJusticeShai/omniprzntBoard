@@ -332,7 +332,7 @@ small{color:var(--mute)}
 </div>
 <div id="pl-list"></div>
 <div class="row" style="margin-top:10px"><input type="text" id="pl-label" autocomplete="off" placeholder="Song name…" style="min-width:110px"><input type="text" id="pl-url" autocomplete="off" placeholder="YouTube or audio link…"><button id="pl-add">Add ♥</button></div>
-<small style="color:var(--mute);display:block;margin-top:8px">Tap ▶ to play via YouTube (needs internet). For offline playback, add a <strong>direct audio URL</strong> (MP3/OGG). The music bar at the bottom controls playback.</small>
+<small style="color:var(--mute);display:block;margin-top:8px">Tap ▶ to play via the embedded YouTube player. If a song cuts off early, the rights holder has disabled full embedding — tap ↗ to open it in YouTube directly for full playback.</small>
 </div></details>
 
 <details><summary>✈️ Trips <span class="chip" id="n-trips"></span></summary><div class="body"><div id="v_Trip"></div></div></details>
@@ -3777,12 +3777,11 @@ function wsTap(el){
       videoId: videoId,
       playerVars: {
         autoplay:       autoplay ? 1 : 0,
-        loop:           1,
-        playlist:       videoId,
         controls:       1,
         rel:            0,
         modestbranding: 1,
         enablejsapi:    1,
+        fs:             1,
         origin:         location.origin || location.href.split('/').slice(0,3).join('/')
       },
       events: {
@@ -3793,7 +3792,7 @@ function wsTap(el){
         },
         onStateChange: function(e){
           if(e.data === 0){
-            // Song ended: shuffle-play advances to next; otherwise loop
+            // Song ended: shuffle-play advances to next; otherwise restart
             if(window.plOnSongEnd && window.plShuffleActive){
               window.plOnSongEnd();
             } else {
@@ -3805,7 +3804,8 @@ function wsTap(el){
       }
     });
   }
-    // Called by YouTube script after API loads
+
+  // Called by YouTube script after API loads
   window.onYouTubeIframeAPIReady = function(){
     window._ytApiReady = true;
     if(window._ytPending){
@@ -3977,7 +3977,13 @@ function renderPlaylist(){
     b.style.cssText = 'background:none;border:1px solid var(--soft);border-radius:50%;width:26px;height:26px;min-width:26px;padding:0;color:var(--accent);cursor:pointer;font-size:.7rem;line-height:1';
     b.title = 'Play';
     b.onclick = function(e){ e.stopPropagation(); window.Music && window.Music.setSong(p.url, p.label); renderPlaylist(); };
-    var sp = document.createElement('span'); sp.textContent = p.label;
+    var sp = document.createElement('span'); sp.textContent = p.label; sp.style.flex='1';
+    // Open in YouTube button
+    var yt = document.createElement('a');
+    yt.href = p.url; yt.target = '_blank'; yt.rel = 'noopener';
+    yt.textContent = '↗';
+    yt.title = 'Open in YouTube';
+    yt.style.cssText = 'background:none;color:var(--mute);border:1px solid var(--soft);border-radius:50%;width:22px;height:22px;min-width:22px;padding:0;font-size:.72rem;line-height:22px;flex-shrink:0;cursor:pointer;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center';
     var x = document.createElement('button');
     x.type = 'button'; x.textContent = '✕';
     x.style.cssText = 'background:none;color:#c79aab;border:1px solid var(--soft);border-radius:50%;width:22px;height:22px;min-width:22px;padding:0;font-size:.72rem;line-height:1;flex-shrink:0;margin-left:auto;cursor:pointer;font-family:inherit';
@@ -3986,7 +3992,7 @@ function renderPlaylist(){
       if(!confirm('Remove "' + p.label + '" from the playlist?')) return;
       playlist.splice(i, 1); savePlaylist(); renderPlaylist();
     };
-    d.appendChild(b); d.appendChild(sp); d.appendChild(x);
+    d.appendChild(b); d.appendChild(sp); d.appendChild(yt); d.appendChild(x);
     st.appendChild(d);
   });
   var c = document.getElementById('pl-count');
