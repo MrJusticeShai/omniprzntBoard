@@ -657,8 +657,9 @@ small{color:var(--mute)}
   <span id="music-title">As Planned — Nasty C ♪</span>
   <button id="music-change">change</button>
 </div>
-<!-- Hidden YouTube player container -->
-<div id="yt-holder" style="position:fixed;width:1px;height:1px;bottom:0;left:0;overflow:hidden;opacity:0;pointer-events:none"></div>
+<!-- YouTube player container — visible at minimum allowed size, YouTube forbids hidden players -->
+<div id="yt-holder" style="position:fixed;bottom:64px;left:14px;z-index:19;width:220px;height:124px;display:none;border-radius:10px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.3);background:#000"></div>
+<style>#yt-holder iframe{width:100%;height:100%;border:0}</style>
 
 <!-- Change song modal -->
 <div id="music-modal">
@@ -2176,7 +2177,6 @@ function msRender(){
     if(Array.isArray(data['f_manuscript'])){
       var remote = JSON.stringify(data['f_manuscript']);
       if(remote !== JSON.stringify(msChapters)){
-        // Only update chapters the user isn't currently editing
         data['f_manuscript'].forEach(function(rc){
           var idx = msChapters.findIndex ? msChapters.findIndex(function(c){ return c.id === rc.id; })
                   : (function(){ for(var i=0;i<msChapters.length;i++) if(msChapters[i].id===rc.id) return i; return -1; })();
@@ -2187,6 +2187,16 @@ function msRender(){
         });
         sv('f_manuscript', msChapters);
         msRenderSidebar();
+        // First load: remote chapters arrived after boot — make sure an active
+        // chapter is selected, then refresh the editor itself so saved bodies show
+        if(!msActiveId && msChapters.length) msActiveId = msChapters[0].id;
+        var msSec = document.getElementById('manuscript-section');
+        var taEl  = document.getElementById('ms-textarea');
+        var tiEl  = document.getElementById('ms-title-input');
+        var editing = document.activeElement === taEl || document.activeElement === tiEl;
+        if(msSec && msSec.open && !editing && msActiveId){
+          msSelectChapter(msActiveId);
+        }
       }
     }
   };
@@ -3753,6 +3763,8 @@ function wsTap(el){
   // ── Build / rebuild the hidden YT iframe ──
   function initYT(videoId, autoplay){
     useYT = true;
+    var holder = $('yt-holder');
+    if(holder) holder.style.display = 'block'; // must be visible — hidden players are blocked by YouTube
     if(ytPlayer && ytReady){
       ytPlayer.loadVideoById({videoId: videoId, startSeconds: 0});
       if(!autoplay) ytPlayer.pauseVideo();
