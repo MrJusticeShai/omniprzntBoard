@@ -2037,6 +2037,8 @@ var msChapters = [];        // loaded from storage
 var msActiveId = null;
 var msAutoTimer = null;
 var msTypingTimer = null;   // reset every keystroke; fires save after 60 s of inactivity
+var msDirty = false;        // true while the active chapter has unsaved typing
+var msRemote = null;        // last remote chapter list seen from Firestore
 
 function msLoad(){
   var stored = ld('f_manuscript', null);
@@ -2057,14 +2059,32 @@ function msLoad(){
   }
 }
 
+// Write to storage — never lets an empty body/title clobber saved remote text
 function msSaveToStore(){
+  msRemote = ld('f_manuscript', null);
+  msChapters.forEach(function(ch){
+    if(msRemote && Array.isArray(msRemote)){
+      var rem = msRemote.filter(function(c){ return c.id === ch.id; })[0];
+      if(rem){
+        if(!msDirty && !(ch.body && ch.body.trim()) && rem.body && rem.body.trim()){
+          ch.body = rem.body;               // protect the saved draft
+        }
+        if(!msDirty && !(ch.title && ch.title.trim()) && rem.title && rem.title.trim()){
+          ch.title = rem.title;
+        }
+      }
+    }
+  });
   sv('f_manuscript', msChapters);
   saveData('f_manuscript', msChapters);
+  msRemote = msChapters.slice();
+  msDirty = false;
   var el = document.getElementById('ms-saved-at');
   if(el) el.textContent = 'Saved ' + new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 }
 
 function msStartAutoSave(){
+  msDirty = true;                    // typing in progress — local edits win
   clearTimeout(msTypingTimer);
   // 60 s after last keystroke — auto save
   msTypingTimer = setTimeout(function(){
@@ -2080,8 +2100,9 @@ function msFlushActive(){
   var ti = document.getElementById('ms-title-input');
   var ch = msChapters.filter(function(c){ return c.id === msActiveId; })[0];
   if(!ch) return;
-  if(ta) ch.body  = ta.value;
-  if(ti) ch.title = ti.value.trim() || ch.title;
+  // Typing then deleting everything IS a deliberate clear — keep that only if dirty
+  if(ta && msDirty) ch.body  = ta.value;
+  if(ti && msDirty) ch.title = ti.value.trim() || ch.title;
   ch.updatedAt = Date.now();
 }
 
@@ -2175,15 +2196,20 @@ function msRender(){
   applySnapshot = function(data){
     _origApplyMS(data);
     if(Array.isArray(data['f_manuscript'])){
+      msRemote = data['f_manuscript'].slice();
       var remote = JSON.stringify(data['f_manuscript']);
       if(remote !== JSON.stringify(msChapters)){
+        // Merge remote into EVERY chapter — the open chapter too.
+        // Unsaved typing (msDirty) still wins for the active chapter's body/title.
         data['f_manuscript'].forEach(function(rc){
           var idx = msChapters.findIndex ? msChapters.findIndex(function(c){ return c.id === rc.id; })
                   : (function(){ for(var i=0;i<msChapters.length;i++) if(msChapters[i].id===rc.id) return i; return -1; })();
           if(idx === -1){ msChapters.push(rc); return; }
-          if(rc.id !== msActiveId){
-            msChapters[idx] = Object.assign({}, msChapters[idx], rc);
-          }
+          if(rc.id === msActiveId && msDirty) return; // protect live typing only
+          // Never let an empty remote field wipe a locally saved draft
+          if(!(rc.body && rc.body.trim()) && msChapters[idx].body && msChapters[idx].body.trim()) rc.body = msChapters[idx].body;
+          if(!(rc.title && rc.title.trim()) && msChapters[idx].title && msChapters[idx].title.trim()) rc.title = msChapters[idx].title;
+          msChapters[idx] = Object.assign({}, msChapters[idx], rc);
         });
         sv('f_manuscript', msChapters);
         msRenderSidebar();
@@ -2194,7 +2220,7 @@ function msRender(){
         var taEl  = document.getElementById('ms-textarea');
         var tiEl  = document.getElementById('ms-title-input');
         var editing = document.activeElement === taEl || document.activeElement === tiEl;
-        if(msSec && msSec.open && !editing && msActiveId){
+        if(msSec && msSec.open && !editing && !msDirty && msActiveId){
           msSelectChapter(msActiveId);
         }
       }
