@@ -664,8 +664,10 @@ small{color:var(--mute)}
   <div class="mm-box">
     <h3>🎵 Change our song</h3>
     <small>Paste a YouTube link <em>or</em> a direct MP3/audio URL.<br>
-    e.g. https://youtu.be/abc123 · https://youtu.be/watch?v=abc123</small>
+    e.g. https://youtu.be/abc123 · https://www.youtube.com/watch?v=abc123<br>
+    YouTube playback needs the page served over http (npm start) — MP3 links work anywhere.</small>
     <input id="music-url" type="url" placeholder="https://youtu.be/… or https://…/song.mp3">
+    <input id="music-label" type="text" placeholder="Song name — shows on the music bar (optional)">
     <div class="mm-row">
       <button id="music-cancel" style="background:none;color:var(--mute);border:1px solid var(--soft);border-radius:999px;padding:8px 16px;font:inherit;cursor:pointer">Cancel</button>
       <button id="music-save">Save ♥</button>
@@ -3089,8 +3091,8 @@ function spWords(minLen, maxLen, limit){
 }
 function spReady(){
   var e = document.getElementById('sp-empty');
-  // CW_QA bank is always present — crossword always has clues
-  var ok = typeof CW_QA !== 'undefined' && CW_QA.length >= 4;
+  // Combined bank (moments + static) is always present — crossword always has clues
+  var ok = cwGetQA().length >= 4;
   if(e) e.style.display = ok ? 'none' : 'block';
   var tabs = document.getElementById('sp-tabs');
   if(tabs) tabs.style.display = ok ? 'flex' : 'none';
@@ -3165,49 +3167,59 @@ function cwResetScores(){
 }
 // ===== Crossword Q&A — blends static clues with live moment-derived clues =====
 
-// Static bank: our story facts (always present, three levels of depth)
+// Static bank — every clue points at something that exists on the board right
+// now: Incoming items, Play Space games, Date Spinner ideas, Topic Tracker rows,
+// Manuscript chapters, and the music-bar song. Three levels of depth.
 var CW_QA_STATIC = [
-  // Level 1 — Our story: questions about things on the board
-  { w:'NASTY',      q:'What is the first name of the rapper who made our first song "As Planned"?',      level:1 },
-  { w:'BOWLING',    q:'Which sport on our bucket list has you rolling a ball down a lane at ten pins?',  level:1 },
-  { w:'KARAOKE',    q:'Which night on our list has us singing into a microphone on a stage?',            level:1 },
-  { w:'ESCAPE',     q:'What type of room on our list locks you in and makes you solve puzzles to get out?', level:1 },
-  { w:'PICNIC',     q:'Which adventure on our list involves a blanket, books and food eaten outside?',   level:1 },
-  { w:'CYCLING',    q:'Which adventure on our list has us on two wheels with pedals?',                   level:1 },
-  { w:'SUNSET',     q:'Our bucket list says "_____ somewhere beautiful" — what is that daily event?',   level:1 },
-  { w:'OCEAN',      q:'What is the first word of the restaurant on our date list? (_____ Basket)',      level:1 },
-  { w:'KLOOF',      q:'Which house hosts the Jazz adventure on our bucket list? (Jazz at _____ House)', level:1 },
-  { w:'HIKING',     q:'Which adventure on our list involves trails and hills in the outdoors?',         level:1 },
-  { w:'AQUARIUM',   q:'Which adventure has us watching fish and sea creatures together in tanks?',      level:1 },
-  { w:'QUADING',    q:'What is the activity in "Quad biking" shortened to one word ending in -ing?',  level:1 },
-  { w:'KARTING',    q:'What sport completes "Go-_____" on our adventure list — small racing cars?',   level:1 },
-  // Level 2 — The board: questions about sections and mechanics
-  { w:'MOMENTS',    q:'What is the word that completes "Our _____" — the section where we save memories?', level:2 },
-  { w:'GALLERY',    q:'What word completes "Photo _____" — the section holding all our shared photos?', level:2 },
-  { w:'INCOMING',   q:'What is the name of the section listing everything we still want to do together?', level:2 },
-  { w:'PLAYLIST',   q:'What is the section of our board that holds all our songs called?',              level:2 },
-  { w:'DISCOVERY',  q:'What word follows "Daily" in the section that gives us a new question every day?', level:2 },
-  { w:'JIGSAW',     q:'What type of puzzle game lets us drag photo pieces into place together?',        level:2 },
-  { w:'DARE',       q:'What is the missing word in the card game "Truth or _____"?',                   level:2 },
-  { w:'ROMEO',      q:'Which Open Air film on our list pairs this name with Juliet?',                   level:2 },
-  { w:'SURPRISE',   q:'What type of weekend trip is on our travel list — the one kept secret until it starts?', level:2 },
-  { w:'NATURE',     q:'What type of day trip is on our travel list — the one spent outdoors in the wild?', level:2 },
-  { w:'TOGETHER',   q:'What is the last word in "Cook a meal _____" on our adventure list?',           level:2 },
-  { w:'TRAMPOLINE', q:'What type of park appears in "Bouncing / _____ park" on our adventure list?',  level:2 },
-  // Level 3 — Deep knowledge: board facts that need real familiarity
-  { w:'MILESTONE',  q:'What is the category name given to "First date" and "Phone call" on our board?', level:3 },
-  { w:'SUNRISE',    q:'Our very first phone call lasted until this time of day — when did it end?',    level:3 },
-  { w:'CONFLICT',   q:'Which topic in our Topic Tracker is described as "how we repair after disagreements"?', level:3 },
-  { w:'ROMANCE',    q:'Which topic in our Topic Tracker covers "little gestures that matter"?',        level:3 },
-  { w:'HUMOUR',     q:'Which topic in our Topic Tracker includes "This-or-That rounds and playfulness"?', level:3 },
-  { w:'SPIDERMAN',  q:'Which superhero film appears by name in our Open Air cinema adventure plans?',  level:3 },
-  { w:'GATSBY',     q:'Which Great character from literature appears in our Open Air cinema plans?',   level:3 },
-  { w:'JULIET',     q:'Romeo and _____ — which Open Air film on our list ends with her name?',        level:3 },
-  { w:'SPINNER',    q:'What is the second word in "Date _____" — the wheel that picks our next date idea?', level:3 },
-  { w:'READING',    q:'What is the activity in the board section called "_____ Together"?',           level:3 },
-  { w:'TRACKER',    q:'What is the second word in "Topic _____" — the section for conversations to have?', level:3 },
-  { w:'TRIVIA',     q:'Which type of night on our Date Spinner tests knowledge and facts?',           level:3 },
-  { w:'MYSTERY',    q:'Which type of date on our spinner is kept completely secret until it happens?', level:3 }
+  // Level 1 — items sitting in Incoming, plus our song
+  { w:'NASTY',      q:'Our music bar plays one song — "As Planned". What is the one-word stage name of the artist?', level:1 },
+  { w:'BOWLING',    q:'Which adventure in Incoming has us rolling a ball down a lane at ten pins?',                level:1 },
+  { w:'KARAOKE',    q:'Complete the Incoming adventure "_____ night" — us singing into a microphone on a stage.',  level:1 },
+  { w:'ESCAPE',     q:'Complete the Incoming adventure "_____ room" — locked in until we solve the puzzles.',      level:1 },
+  { w:'PICNIC',     q:'Complete the Incoming adventure "_____ with books" — a blanket, food and reading outdoors.', level:1 },
+  { w:'CYCLING',    q:'Complete the Incoming adventure "Go _____ together" — two wheels and pedals.',              level:1 },
+  { w:'SUNSET',     q:'Our Incoming list says "_____ somewhere beautiful" — which end-of-day sky?',                level:1 },
+  { w:'HIKE',       q:'Complete the Incoming adventure "Go on a _____" — trails and hills outdoors.',              level:1 },
+  { w:'AQUARIUM',   q:'Which adventure in Incoming has us watching fish and sea creatures in tanks?',              level:1 },
+  { w:'QUAD',       q:'Complete the Incoming adventure "_____ biking" — four wheels off the road.',                 level:1 },
+  { w:'KARTING',    q:'Complete the Incoming adventure "Go-_____" — racing each other in small cars.',             level:1 },
+  { w:'SPA',        q:'Complete the Incoming adventure "_____ day" — robes, rest and doing nothing.',              level:1 },
+  { w:'OCEAN',      q:'Which restaurant date in Incoming is named after the sea — "_____ Basket"?',                level:1 },
+  { w:'KLOOF',      q:'Complete the Incoming adventure "Jazz at _____ House" — a live music evening.',            level:1 },
+  // Level 2 — the board itself: sections and Play Space mechanics
+  { w:'MOMENTS',    q:'What is the word that completes "Our _____" — the section where we save memories?',           level:2 },
+  { w:'GALLERY',    q:'What word completes "Photo _____" — the section holding all our shared photos?',             level:2 },
+  { w:'INCOMING',   q:'What is the section called that lists everything we still want to do — dates, adventures, trips, milestones?', level:2 },
+  { w:'PLANNED',    q:'Our music bar plays one song on repeat — "As _____". Fill the blank.',                      level:2 },
+  { w:'DISCOVERY',  q:'What word follows "Daily" in the section that gives us a new question every day?',           level:2 },
+  { w:'READING',    q:'What is the missing word in the section name "_____ Together" — where our books live?',      level:2 },
+  { w:'MANUSCRIPT', q:'Which section of our board keeps our book — chapters in alternating perspectives, autosaving every minute?', level:2 },
+  { w:'JIGSAW',     q:'What type of puzzle lets us drag photo pieces into place together?',                         level:2 },
+  { w:'DARE',       q:'Complete the name of the Play Space game "Truth or _____".',                                level:2 },
+  { w:'ROMEO',      q:'Which Open Air film in Incoming pairs this name with Juliet?',                               level:2 },
+  { w:'SURPRISE',   q:'What type of weekend trip in Incoming is kept secret until it starts?',                      level:2 },
+  { w:'NATURE',     q:'What type of day trip in Incoming is spent outdoors in the wild?',                           level:2 },
+  { w:'TOGETHER',   q:'What is the last word in "Cook a meal _____" in Incoming?',                                   level:2 },
+  { w:'TRAMPOLINE', q:'What type of park appears in "Bouncing / _____ park" in Incoming?',                         level:2 },
+  // Level 3 — deep knowledge: Date Spinner ideas, Topic Tracker rows, Manuscript chapters
+  { w:'MILESTONE',  q:'What is the category name given to "First date" and "Phone call" on our board?',              level:3 },
+  { w:'STORYTIME',  q:'Which one-word date idea on our Date Spinner means we tell each other stories?',              level:3 },
+  { w:'BOARD',      q:'Complete the Date Spinner idea "Coffee + _____ game".',                                      level:3 },
+  { w:'TRIVIA',     q:'Which type of night on our Date Spinner tests knowledge and facts?',                          level:3 },
+  { w:'MYSTERY',    q:'Which type of date on our Date Spinner is kept completely secret until it happens?',          level:3 },
+  { w:'SPINNER',    q:'What is the second word in "Date _____" — the wheel that picks our next date idea?',          level:3 },
+  { w:'TRACKER',    q:'What is the second word in "Topic _____" — the section listing conversations to have?',      level:3 },
+  { w:'FAMILY',     q:'Which Topic Tracker row is called "_____ structure" — where we each come from?',               level:3 },
+  { w:'ROMANCE',    q:'Which Topic Tracker row is called "_____ and affection" and covers little gestures that matter?', level:3 },
+  { w:'CONFLICT',   q:'Which Topic Tracker row is called "_____ and repair" — how we fix things after disagreements?', level:3 },
+  { w:'HUMOUR',     q:'Which Topic Tracker row is called "_____ and playfulness" and opens with This-or-That rounds?', level:3 },
+  { w:'AMBITIONS',  q:'Which Topic Tracker row is called "Future _____" — what success means to her?',                level:3 },
+  { w:'SPIDERMAN',  q:'Which superhero film appears by name in our Open Air cinema plans in Incoming?',              level:3 },
+  { w:'GATSBY',     q:'Which Great character from literature appears in our Open Air cinema plans in Incoming?',     level:3 },
+  { w:'JULIET',     q:'Romeo and _____ — which Open Air film in Incoming ends with her name?',                       level:3 },
+  { w:'PULL',       q:'In our Manuscript, chapter four is titled "The _____" — what draws him in?',                  level:3 },
+  { w:'UPBRINGING', q:'Our Manuscript opens with two chapters titled "Her _____" and "His _____" — fill the blank.',  level:3 },
+  { w:'BOARDROOM',  q:'Our Manuscript tells how we met twice — one dreamed, one real. The real one is "How We Met — _____".', level:3 }
 ];
 
 // Stop-words: skip these when picking answer-words from moment bodies
@@ -3222,53 +3234,72 @@ var CW_STOP = {THE:1,A:1,AN:1,AND:1,FOR:1,WITH:1,THAT:1,THIS:1,WAS:1,WERE:1,HAVE
   ALSO:1,THAN:1,THEN:1,THESE:1,THOSE:1,COULD:1,WOULD:1,SHOULD:1,BECAUSE:1,
   SOMETHING:1,ANYTHING:1,EVERYTHING:1,NOTHING:1,SOMEONE:1,ALWAYS:1,EVERY:1};
 
-// Build moment-derived Q&A entries: for each moment, extract 1-3 key words and
-// wrap them in fill-in-the-blank clues using the moment body
+// Build moment-derived Q&A entries — moment clues come FIRST and always play
+// at every level. For each moment we blank a key word inside the sentence it
+// actually appears in, plus one blank inside the moment's own title.
 function cwMomentQA(){
   var entries = [];
   var seen = {};
+
+  function blankLen(n){ return new Array(n + 1).join('_'); }
+  function cloze(text, word){
+    var re = new RegExp('\\b' + word + '\\b', 'i');
+    if(!re.test(text)) return null;
+    var blank = blankLen(word.length);
+    var out = text.replace(re, blank);
+    if(out.length > 120){ // keep long bodies readable: window around the blank
+      var bi = out.indexOf(blank);
+      var s = Math.max(0, bi - 55), e = Math.min(out.length, bi + blank.length + 55);
+      out = (s > 0 ? '\u2026' : '') + out.slice(s, e) + (e < out.length ? '\u2026' : '');
+    }
+    return out;
+  }
+  function keyWords(text){
+    var out = [];
+    (text || '').toUpperCase().replace(/\b([A-Z']{4,9})\b/g, function(_, w){
+      var c = w.replace(/'/g, '');
+      if(CW_STOP[c] || seen[c] || out.indexOf(c) !== -1) return _;
+      out.push(c);
+      return _;
+    });
+    return out;
+  }
+
   (moments || []).forEach(function(m){
     var title = (m.title || '').trim();
     var body  = (m.body  || '').trim();
-    if(!title || !body || body.length < 20) return;
+    if(!title && !body) return;
 
-    // Find candidate words: uppercase letters 4–9 chars, not stop words
-    var candidates = [];
-    body.toUpperCase().replace(/\b([A-Z]{4,9})\b/g, function(_, w){
-      if(!CW_STOP[w] && !seen[w]) candidates.push(w);
-      return _;
-    });
-    // Sort by length descending (longer = more specific = better clue)
-    candidates.sort(function(a,b){ return b.length - a.length; });
+    if(body){
+      var sentences = body.match(/[^.!?]+[.!?]*/g) || [body];
+      var cands = keyWords(body).sort(function(a,b){ return b.length - a.length; }).slice(0, 2);
+      cands.forEach(function(word){
+        var sent = null;
+        for(var i = 0; i < sentences.length; i++){
+          if(new RegExp('\\b' + word + '\\b', 'i').test(sentences[i])){ sent = sentences[i].trim(); break; }
+        }
+        var z = cloze(sent || body, word);
+        if(!z) return;
+        seen[word] = 1;
+        entries.push({ w: word, q: 'From our moment \u201C' + (title || 'A moment') + '\u201D: ' + z, level: 1, fromMoment: true });
+      });
+    }
 
-    // Take up to 2 words per moment
-    candidates.slice(0, 2).forEach(function(word){
-      seen[word] = true;
-      // Build a cloze sentence: replace the word in the body with _____
-      var sentence = body.replace(new RegExp(word, 'i'), '_____');
-      if(sentence === body) return; // word wasn't in body
-      // Trim the clue to a readable length
-      var clue = 'From \u201C' + title + '\u201D \u2014 fill the blank: ' +
-        (sentence.length > 70 ? sentence.slice(0, 67) + '\u2026' : sentence);
-      entries.push({ w: word, q: clue, level: 1, fromMoment: true });
-    });
-
-    // Also add a title-based clue: "What is the title of the moment about ___?"
-    var titleWords = title.toUpperCase().replace(/\b([A-Z]{4,9})\b/g, function(_, w){
-      return (!CW_STOP[w] && !seen[w]) ? w : '';
-    }).split(/\s+/).filter(Boolean);
-    titleWords.slice(0, 1).forEach(function(word){
-      seen[word] = true;
-      var clue = 'One word from the title of one of our moments: "' + title + '" — what is the key word?';
-      entries.push({ w: word, q: clue, level: 1, fromMoment: true });
-    });
+    if(title){
+      var tw = keyWords(title).sort(function(a,b){ return b.length - a.length; })[0];
+      if(tw){
+        var tz = cloze(title, tw);
+        if(tz){
+          seen[tw] = 1;
+          entries.push({ w: tw, q: 'One of our moments is titled \u201C' + tz + '\u201D \u2014 fill the blank.', level: 1, fromMoment: true });
+        }
+      }
+    }
   });
   return entries;
 }
 
 // Combined bank: moment-derived entries first (most personal), then static
-var CW_QA = CW_QA_STATIC; // placeholder — rebuilt on each call
-
 function cwGetQA(){
   var maxLv = cwQALevel || 1;
   var momentEntries = cwMomentQA();
@@ -3411,7 +3442,12 @@ function cwTryLayout(qa, seed){
     }
     return placed.length===0||cross>0;
   }
-  var shuffled = cwSeededShuffle(qa, seed);
+  // Moment-derived words place first (they are the personal ones), static words
+  // fill the rest. Each group is seeded-shuffled on its own so both devices
+  // still generate the identical grid.
+  var momEnt = qa.filter(function(e){ return e.fromMoment; });
+  var stEnt  = qa.filter(function(e){ return !e.fromMoment; });
+  var shuffled = cwSeededShuffle(momEnt, seed).concat(cwSeededShuffle(stEnt, seed + 1));
   var words = shuffled.map(function(e){return{w:e.w,src:e.q};});
   var placed=[];
   for(var wi=0;wi<words.length;wi++){
@@ -3741,6 +3777,7 @@ function wsTap(el){
   var changeBtn = $('music-change');
   var modal     = $('music-modal');
   var urlInp    = $('music-url');
+  var labelInp  = $('music-label');
   var saveBtn   = $('music-save');
   var cancelBtn = $('music-cancel');
 
@@ -3766,17 +3803,23 @@ function wsTap(el){
     return m ? m[1] : null;
   }
 
-  // ── Build / rebuild the hidden YT iframe ──
+  // ── Build / rebuild the YT iframe ──
+  // holder stays hidden until the user actually plays — YouTube blocks playback
+  // in hidden iframes, so we reveal the small frame on first play only.
+  function showHolder(){
+    var holder = $('yt-holder');
+    if(holder) holder.style.display = 'block';
+  }
   function initYT(videoId, autoplay){
     useYT = true;
-    var holder = $('yt-holder');
-    if(holder) holder.style.display = 'block'; // must be visible — hidden players are blocked by YouTube
+    if(audio){ audio.pause(); audio.src = ''; } // never two songs at once
+    if(autoplay) showHolder();
     if(ytPlayer && ytReady){
+      if(autoplay) showHolder();
       ytPlayer.loadVideoById({videoId: videoId, startSeconds: 0});
       if(!autoplay) ytPlayer.pauseVideo();
       return;
     }
-    // Create a fresh div for the player
     var holder = $('yt-holder');
     holder.innerHTML = '<div id="yt-iframe"></div>';
     // YT.Player may already be available if the API loaded
@@ -3789,26 +3832,35 @@ function wsTap(el){
   }
 
   function _makePlayer(videoId, autoplay){
+    var vars = {
+      autoplay:       autoplay ? 1 : 0,
+      loop:           1,
+      playlist:       videoId,
+      controls:       1,
+      rel:            0,
+      modestbranding: 1,
+      enablejsapi:    1
+    };
+    // Only send origin on real http(s) pages — a file:// origin breaks the embed
+    if(location.protocol === 'http:' || location.protocol === 'https:') vars.origin = location.origin;
     ytPlayer = new YT.Player('yt-iframe', {
       videoId: videoId,
-      playerVars: {
-        autoplay:       autoplay ? 1 : 0,
-        loop:           1,
-        playlist:       videoId,
-        controls:       1,
-        rel:            0,
-        modestbranding: 1,
-        enablejsapi:    1,
-        origin:         location.origin || location.href.split('/').slice(0,3).join('/')
-      },
+      playerVars: vars,
       events: {
         onReady: function(e){
           ytReady = true;
+          ytApiFailed = false; // API clearly works — clear any stale failure flag
           if(autoplay) e.target.playVideo();
           updateBtn();
         },
         onStateChange: function(e){
           if(e.data === 0){ e.target.seekTo(0); e.target.playVideo(); }
+          updateBtn();
+        },
+        onError: function(){
+          // Video refused to embed (label/region/removed) — say so instead of hanging
+          titleEl.textContent = 'That song won\u2019t play here — try an MP3 link \u2665';
+          setTimeout(function(){ titleEl.textContent = songLabel; }, 3500);
           updateBtn();
         }
       }
@@ -3831,9 +3883,11 @@ function wsTap(el){
     sc.id  = 'yt-api-script';
     sc.src = 'https://www.youtube.com/iframe_api';
     sc.onerror = function(){ ytApiFailed = true; useYT = false; updateBtn(); };
-    // If the API hasn't loaded within 8 s assume we're offline
+    sc.onload  = function(){ if(window.YT && window.YT.Player) ytApiFailed = false; };
+    // If nothing has loaded within 8 s assume we're offline — but if the API
+    // shows up later, the play button retries instead of staying broken
     setTimeout(function(){
-      if(!ytReady && !window._ytApiReady){ ytApiFailed = true; useYT = false; updateBtn(); }
+      if(!ytReady && !(window.YT && window.YT.Player)){ ytApiFailed = true; useYT = false; updateBtn(); }
     }, 8000);
     document.head.appendChild(sc);
   }
@@ -3868,18 +3922,25 @@ function wsTap(el){
 
   // ── Set a new song ──
   function setSong(url, label){
-    ytInited = true;
     var id = parseYtId(url);
+    // Prefer the name typed in the modal; otherwise derive something readable
+    var name = (label || '').trim();
+    if(!name){
+      name = id ? 'Our song ♪'
+                : decodeURIComponent((url.split('/').pop() || '').split('?')[0].replace(/\.[^.]+$/, '')) + ' ♪';
+    }
     if(id){
-      ytId = id; songUrl = ''; useYT = true;
-      sv('music_ytid', ytId); sv('music_url', ''); sv('music_label', label);
-      songLabel = label; titleEl.textContent = label;
+      ytInited = true; useYT = true;
+      ytId = id; songUrl = '';
+      sv('music_ytid', ytId); sv('music_url', ''); sv('music_label', name);
+      songLabel = name; titleEl.textContent = name;
       initYT(ytId, true);
     } else {
       // Direct audio fallback (MP3 / OGG / etc.)
       useYT = false; ytId = ''; songUrl = url;
-      sv('music_ytid', ''); sv('music_url', url); sv('music_label', label);
-      songLabel = label; titleEl.textContent = label;
+      if(audio) audio.pause();
+      sv('music_ytid', ''); sv('music_url', url); sv('music_label', name);
+      songLabel = name; titleEl.textContent = name;
       if(!audio){ audio = new Audio(); audio.loop = true; }
       audio.src = url; audio.load();
       var p = audio.play();
@@ -3891,9 +3952,10 @@ function wsTap(el){
   // ── Toggle button ──
   var ytInited = false;
   toggle.onclick = function(){
+    // Late recovery: the API may have arrived after the offline timer fired
+    if(ytApiFailed && window.YT && window.YT.Player){ ytApiFailed = false; useYT = true; }
     if(ytApiFailed || (!ytId && !songUrl)){
-      // Offline or no song — remind user to add a direct audio URL
-      titleEl.textContent = 'No audio URL — add one in the Playlist ♥';
+      titleEl.textContent = 'No song yet — tap \u201Cchange\u201D to add one \u2665';
       setTimeout(function(){ titleEl.textContent = songLabel; }, 3500);
       return;
     }
@@ -3912,6 +3974,7 @@ function wsTap(el){
   // ── Modal ──
   function openModal(){
     urlInp.value = ytId ? 'https://youtu.be/' + ytId : (songUrl || '');
+    if(labelInp) labelInp.value = songLabel.replace(/\s*♪\s*$/, '');
     modal.classList.add('show');
     setTimeout(function(){ urlInp.focus(); }, 100);
   }
@@ -3923,9 +3986,7 @@ function wsTap(el){
   saveBtn.onclick = function(){
     var url = urlInp.value.trim();
     if(!url){ alert('Paste a song URL first ♥'); return; }
-    var id = parseYtId(url);
-    var label = id ? (url.split('?')[0].split('/').pop() || 'Our song') + ' ♪' : (url.split('/').pop().split('?')[0].replace(/\.[^.]+$/,'') || 'Our song') + ' ♪';
-    setSong(url, label);
+    setSong(url, labelInp ? labelInp.value : '');
     closeModal();
   };
 
@@ -3946,9 +4007,17 @@ function wsTap(el){
     if(remId && remId !== ytId){
       ytId = remId; sv('music_ytid', ytId); sv('music_label', remLabel);
       songLabel = remLabel; titleEl.textContent = remLabel;
-      initYT(ytId, false);
+      // Only rebuild the player on a device that already started one — otherwise
+      // the partner's phone would mount a visible YouTube frame on page load
+      if(ytInited) initYT(ytId, false);
     } else if(remUrl && remUrl !== songUrl){
-      setSong(remUrl, remLabel);
+      songUrl = remUrl; ytId = ''; sv('music_url', songUrl); sv('music_ytid', ''); sv('music_label', remLabel);
+      songLabel = remLabel; titleEl.textContent = remLabel;
+      if(!audio){ audio = new Audio(); audio.loop = true; }
+      if(useYT) useYT = false;
+      audio.pause(); audio.src = songUrl; audio.load();
+    } else if(!remId && !remUrl && songLabel !== DEFAULT_LABEL){
+      songLabel = remLabel; sv('music_label', songLabel); titleEl.textContent = songLabel;
     }
   };
 
@@ -3963,6 +4032,110 @@ function wsTap(el){
   updateBtn();
 })();
 
+</script>
+
+<!-- Cursor-chasing cat — neko. Requested from github.com/crgimenes/neko; that repo
+     is a Go desktop app, and it reuses the adryd325/oneko.js sprite-sheet layout,
+     so the site embeds the web (oneko) version of the same cat. Sprite: oneko.gif. -->
+<script>
+// oneko.js: https://github.com/adryd325/oneko.js — cat that chases the cursor
+(function oneko(){
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  var nekoEl = document.createElement('div');
+  var nekoPosX = 32, nekoPosY = 32, mousePosX = 0, mousePosY = 0;
+  var frameCount = 0, idleTime = 0, idleAnimation = null, idleAnimationFrame = 0;
+  var nekoSpeed = 10;
+  var spriteSets = {
+    idle: [[-3,-3]],
+    alert: [[-7,-3]],
+    scratchSelf: [[-5,0],[-6,0],[-7,0]],
+    scratchWallN: [[0,0],[0,-1]],
+    scratchWallS: [[-7,-1],[-6,-2]],
+    scratchWallE: [[-2,-2],[-2,-3]],
+    scratchWallW: [[-4,0],[-4,-1]],
+    tired: [[-3,-2]],
+    sleeping: [[-2,0],[-2,-1]],
+    N: [[-1,-2],[-1,-3]], NE: [[0,-2],[0,-3]], E: [[-3,0],[-3,-1]],
+    SE: [[-5,-1],[-5,-2]], S: [[-6,-3],[-7,-2]], SW: [[-5,-3],[-6,-1]],
+    W: [[-4,-2],[-4,-3]], NW: [[-1,0],[-1,-1]]
+  };
+  var stored = null;
+  try{ stored = JSON.parse(localStorage.getItem('oneko')); }catch(e){}
+  if(stored){
+    nekoPosX = stored.nekoPosX; nekoPosY = stored.nekoPosY;
+    mousePosX = stored.mousePosX; mousePosY = stored.mousePosY;
+    frameCount = stored.frameCount; idleTime = stored.idleTime;
+    idleAnimation = stored.idleAnimation; idleAnimationFrame = stored.idleAnimationFrame;
+  }
+  nekoEl.id = 'oneko'; nekoEl.ariaHidden = true;
+  nekoEl.style.cssText = 'width:32px;height:32px;position:fixed;pointer-events:none;image-rendering:pixelated;z-index:2147483647;background-image:url(oneko.gif)';
+  nekoEl.style.left = (nekoPosX - 16) + 'px';
+  nekoEl.style.top  = (nekoPosY - 16) + 'px';
+  if(stored && stored.bgPos) nekoEl.style.backgroundPosition = stored.bgPos;
+  document.body.appendChild(nekoEl);
+  document.addEventListener('mousemove', function(e){ mousePosX = e.clientX; mousePosY = e.clientY; });
+  window.addEventListener('beforeunload', function(){
+    try{ localStorage.setItem('oneko', JSON.stringify({
+      nekoPosX:nekoPosX, nekoPosY:nekoPosY, mousePosX:mousePosX, mousePosY:mousePosY,
+      frameCount:frameCount, idleTime:idleTime, idleAnimation:idleAnimation,
+      idleAnimationFrame:idleAnimationFrame, bgPos:nekoEl.style.backgroundPosition
+    })); }catch(e){}
+  });
+  function setSprite(name, frame){
+    var sp = spriteSets[name][frame % spriteSets[name].length];
+    nekoEl.style.backgroundPosition = (sp[0]*32) + 'px ' + (sp[1]*32) + 'px';
+  }
+  function resetIdle(){ idleAnimation = null; idleAnimationFrame = 0; }
+  function idle(){
+    idleTime += 1;
+    if(idleTime > 10 && Math.floor(Math.random()*200) === 0 && idleAnimation === null){
+      var av = ['sleeping','scratchSelf'];
+      if(nekoPosX < 32) av.push('scratchWallW');
+      if(nekoPosY < 32) av.push('scratchWallN');
+      if(nekoPosX > window.innerWidth - 32) av.push('scratchWallE');
+      if(nekoPosY > window.innerHeight - 32) av.push('scratchWallS');
+      idleAnimation = av[Math.floor(Math.random()*av.length)];
+    }
+    switch(idleAnimation){
+      case 'sleeping':
+        if(idleAnimationFrame < 8){ setSprite('tired', 0); break; }
+        setSprite('sleeping', Math.floor(idleAnimationFrame/4));
+        if(idleAnimationFrame > 192) resetIdle();
+        break;
+      case 'scratchWallN': case 'scratchWallS': case 'scratchWallE':
+      case 'scratchWallW': case 'scratchSelf':
+        setSprite(idleAnimation, idleAnimationFrame);
+        if(idleAnimationFrame > 9) resetIdle();
+        break;
+      default:
+        setSprite('idle', 0);
+        return;
+    }
+    idleAnimationFrame += 1;
+  }
+  setInterval(function(){
+    if(!nekoEl.isConnected) return; // stops if the cat is ever removed
+    frameCount += 1;
+    var diffX = nekoPosX - mousePosX, diffY = nekoPosY - mousePosY;
+    var distance = Math.sqrt(diffX*diffX + diffY*diffY);
+    if(distance < nekoSpeed || distance < 48){ idle(); return; }
+    idleAnimation = null; idleAnimationFrame = 0;
+    if(idleTime > 1){ setSprite('alert', 0); idleTime = Math.min(idleTime, 7) - 1; return; }
+    var direction = '';
+    direction += diffY/distance > 0.5 ? 'N' : '';
+    direction += diffY/distance < -0.5 ? 'S' : '';
+    direction += diffX/distance > 0.5 ? 'W' : '';
+    direction += diffX/distance < -0.5 ? 'E' : '';
+    setSprite(direction, frameCount);
+    nekoPosX -= (diffX/distance)*nekoSpeed;
+    nekoPosY -= (diffY/distance)*nekoSpeed;
+    nekoPosX = Math.min(Math.max(16, nekoPosX), window.innerWidth - 16);
+    nekoPosY = Math.min(Math.max(16, nekoPosY), window.innerHeight - 16);
+    nekoEl.style.left = (nekoPosX - 16) + 'px';
+    nekoEl.style.top  = (nekoPosY - 16) + 'px';
+  }, 100);
+})();
 </script>
 </body>
 </html>
