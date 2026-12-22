@@ -6,6 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💛</text></svg>">
 <title>Us 💛</title>
 <!-- build: 2026-11-19T12:57 -->
 <style>
@@ -72,7 +73,6 @@ small{color:var(--mute)}
 .mcard .b .mbody{font-size:.85rem;overflow-y:auto;max-height:none;flex:1;width:100%;text-align:left;white-space:pre-wrap;word-break:break-word}
 .mcard .b .mbtns{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:8px;flex-shrink:0}
 .mcard .b .mbtns button{font-size:.78rem;padding:4px 10px;background:var(--accent);color:#fff;border:0;border-radius:999px}
-.mcard .b .mbtns button.mrem{background:#9a6577}
 .mcard .b .medit{width:100%;font:inherit;font-size:.85rem;border:1px solid var(--soft);border-radius:8px;padding:6px;background:#fff;color:#4a1d2c;resize:vertical;display:none;min-height:80px;flex:1}
 /* Moment full-screen overlay */
 #mov{position:fixed;inset:0;z-index:60;display:none;background:#0a0006;color:#fff;overflow:hidden}
@@ -143,15 +143,12 @@ small{color:var(--mute)}
 .gtile-actions{display:flex;gap:4px;padding:6px 8px;border-top:1px solid var(--soft)}
 .gtile-actions button{flex:1;font-size:.78rem;padding:4px 2px;background:var(--accent);color:#fff;border:0;border-radius:6px;cursor:pointer;transition:transform .15s}
 .gtile-actions button:hover{transform:scale(1.08)}
-.gtile-del{background:#9a6577 !important}
 
 /* ===== Album sections ===== */
 .album-section{margin:12px 0;border:1px solid var(--soft);border-radius:14px;background:var(--card)}
 .album-section summary{list-style:none;cursor:pointer;padding:12px 16px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:.95rem;user-select:none;background:var(--bg)}
 .album-section summary::-webkit-details-marker{display:none}
 .album-section summary .alb-chip{font-size:.75rem;background:var(--accent);color:#fff;border-radius:99px;padding:2px 9px;font-weight:500}
-.album-section summary .alb-del{margin-left:6px;background:none;border:none;cursor:pointer;font-size:.85rem;color:var(--mute);padding:2px 6px;border-radius:6px;line-height:1}
-.album-section summary .alb-del:hover{background:#9a65771a;color:#9a6577}
 .album-section[open] summary::after{transform:rotate(180deg) scale(1.3)}
 .album-body{padding:10px;display:flow-root}
 /* heart-view stage must size itself to contain absolute children */
@@ -294,6 +291,27 @@ small{color:var(--mute)}
 #music-modal small{color:var(--mute);font-size:.8rem;line-height:1.4}
 #music-url{width:100%;font:inherit;font-size:.9rem;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:10px;padding:9px}
 #music-modal .mm-row{display:flex;gap:8px;justify-content:flex-end}
+
+/* ===== Local experiments: hero, quick nav, theme toggle, a11y focus ===== */
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
+summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
+.hero{position:relative;text-align:center;margin:6px 0 4px}
+.hero h1{margin:10px 0 6px;font-size:2.3rem;letter-spacing:.02em;background:linear-gradient(120deg,var(--accent),#ff8fab 60%,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .sub{margin:0 0 6px;letter-spacing:.14em;text-transform:uppercase;font-style:normal;font-size:.78rem}
+.hero::after{content:"· ♥ ·";display:block;color:var(--accent);opacity:.6;font-size:.9rem;margin-top:8px}
+.ghost-btn{background:none;border:1px solid var(--soft);color:var(--mute);padding:6px 14px;border-radius:999px;font-size:.85rem;cursor:pointer}
+.ghost-btn:hover{color:var(--accent);border-color:var(--accent);transform:none}
+.qnav{position:sticky;top:6px;z-index:6;display:flex;gap:6px;overflow-x:auto;padding:8px 2px;margin:0 -2px 10px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(8px);scrollbar-width:none}
+.qnav::-webkit-scrollbar{display:none}
+.qpill{font:inherit;font-size:.76rem;border:1px solid var(--soft);background:var(--card);color:var(--ink);padding:6px 14px;border-radius:999px;white-space:nowrap;cursor:pointer;transition:transform .15s,background .2s,color .2s}
+.qpill:hover{transform:scale(1.05)}
+.qpill.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+#to-top{position:fixed;right:14px;bottom:52px;z-index:20;width:38px;height:38px;border-radius:50%;padding:0;font-size:1rem;background:var(--card);border:1px solid var(--soft);color:var(--accent);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s}
+#to-top.show{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion: no-preference){
+  details.rise-init{opacity:0;transform:translateY(14px)}
+  details.rise-init.in{opacity:1;transform:none;transition:opacity .5s ease,transform .5s ease}
+}
 </style>
 
 <!-- Firebase SDK (compat mode for browser) -->
@@ -308,8 +326,12 @@ small{color:var(--mute)}
   <button onclick="this.parentNode.style.display='none'" style="margin-left:12px;background:rgba(255,255,255,.25);border:none;color:#fff;border-radius:4px;padding:3px 10px;cursor:pointer;font:inherit;font-size:.8rem">✕</button>
 </div>
 <main>
-<h1>Us <span class="beat">💛</span></h1>
-<p class="sub">Babyydiamond · beautifulGirl · thabyBear</p>
+<div class="hero">
+  <h1>Us <span class="beat">💛</span></h1>
+  <p class="sub">Babyydiamond · beautifulGirl · thabyBear</p>
+  <button id="theme-btn" class="ghost-btn" type="button" title="Switch theme">◐</button>
+</div>
+<nav id="qnav" class="qnav" aria-label="Jump to a section"></nav>
 
 <details><summary>✅ Done <span class="chip" id="ndone"></span></summary><div class="body">
 <div class="bar"><i id="pbar"></i></div>
@@ -644,7 +666,9 @@ small{color:var(--mute)}
 
 <!-- Gallery overlay -->
 <div id="ov"><div id="obg"></div><img id="oimg" alt=""><div id="ocount"></div><button id="ox">✕</button><div id="ocap"></div>
-<div id="octl"><button id="op">◀</button><button id="oplay">⏸</button><button id="oheart">♡</button><button id="odel">🗑</button><button id="on">▶</button></div></div>
+<div id="octl"><button id="op">◀</button><button id="oplay">⏸</button><button id="oheart">♡</button><button id="on">▶</button></div></div>
+
+<button id="to-top" type="button" title="Back to top" aria-label="Back to top">↑</button>
 
 <button class="sync-badge" onclick="manualSync()" title="Tap to sync now"><span class="sync-dot" id="sdot"></span><span id="stxt">connecting…</span></button>
 
@@ -834,21 +858,9 @@ var cb=document.createElement('input');cb.type='checkbox';cb.checked=!!it[2];
 cb.onclick=function(e){e.stopPropagation()};
 cb.onchange=function(){ol[i][2]=cb.checked?1:0;saveData('ol2',ol);renderAll()};
 var sp=document.createElement('span');sp.textContent=it[0];var ch=document.createElement('span');ch.className='chip';ch.textContent=it[1];ch.style.marginLeft='auto';ch.style.textDecoration='none';
-var xb=document.createElement('button');xb.textContent='✕';xb.type='button';
-xb.style.cssText='background:none;color:#c79aab;border:1px solid var(--soft);border-radius:50%;width:22px;height:22px;min-width:22px;padding:0;font-size:.72rem;line-height:1;flex-shrink:0;margin-left:4px;cursor:pointer;font-family:inherit';
-xb.title='Remove';
-(function(idx){xb.onclick=function(e){e.preventDefault();e.stopPropagation();if(!confirm('Remove "'+ol[idx][0]+'"?'))return;
-  // If it's a default item, remember the deletion so it doesn't resurrect on next load
-  var nm=ol[idx][0].toLowerCase();
-  var isDef=DEF.some(function(d){return d[0].toLowerCase()===nm;});
-  if(isDef){
-    var removed=ld('ol_removed',[]);
-    if(removed.indexOf(ol[idx][0])===-1) removed.push(ol[idx][0]);
-    sv('ol_removed',removed);
-    saveData('ol_removed',removed);
-  }
-  ol.splice(idx,1);sv('ol2',ol);saveData('ol2',ol);renderAll()};})(i);
-l.appendChild(cb);l.appendChild(sp);l.appendChild(ch);l.appendChild(xb);el.appendChild(l)});
+// Items can be ticked, unticked and added — never deleted. Shared memories
+// are the point of this board, so no remove control is rendered here.
+l.appendChild(cb);l.appendChild(sp);l.appendChild(ch);el.appendChild(l)});
 if(!n){el.innerHTML='<p><small>Nothing here yet ♥</small></p>'}return n}
 var sel=document.getElementById('newt');TYPES.forEach(function(t){var o=document.createElement('option');o.textContent=t;sel.appendChild(o)});
 var newiVal='';
@@ -915,9 +927,12 @@ function renderIdeas(){
     var row=document.createElement('div');
     row.style.cssText='display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px dashed var(--soft)';
     var txt=document.createElement('span');txt.textContent=idea;txt.style.flex='1';txt.style.fontSize='.9rem';
+    // Spinner ideas are the one shared list where tidy-up makes sense: each row
+    // keeps a small ✕ so junk ideas can be pruned. Everything else on the
+    // board (moments, photos, books, Incoming/Done) stays undeletable.
     var x=document.createElement('button');
-    x.textContent='✕';x.type='button';
-    x.style.cssText='background:none;color:#aaa;border:1px solid #ddd;border-radius:50%;width:22px;height:22px;padding:0;font-size:.75rem;line-height:1;flex-shrink:0;cursor:pointer;font-family:inherit';
+    x.textContent='\u2715';x.type='button';x.title='Remove idea';
+    x.style.cssText='background:none;color:#c79aab;border:1px solid var(--soft);border-radius:50%;width:22px;height:22px;padding:0;font-size:.72rem;line-height:1;flex-shrink:0;cursor:pointer;font-family:inherit';
     (function(idx){
       x.onclick=function(e){e.preventDefault();e.stopPropagation();ideas.splice(idx,1);sv('ideas',ideas);saveData('ideas',ideas);wheel();renderIdeas();};
     })(i);
@@ -1017,7 +1032,6 @@ function renderDiscoveryCards(){
       +   '<div style="font-size:.8rem;color:var(--mute);font-style:italic;margin-bottom:6px">' + esc(q) + '</div>'
       +   '<div class="ebody" style="white-space:pre-wrap">' + esc(dnotesArr[i]) + '</div>'
       +   '<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px">'
-      +     '<button class="edel" data-dni="'+i+'">Remove</button>'
       +     '<button class="edel" data-dgo="'+i+'" style="color:var(--accent);border-color:var(--accent)">Go to Q'+(i+1)+'</button>'
       +   '</div>'
       + '</div>'
@@ -1041,15 +1055,7 @@ function dcToggle(card, forceOpen){
 
 // Event delegation for discovery cards
 document.getElementById('dnotes-cards').addEventListener('click', function(e){
-  var delBtn = e.target.closest('[data-dni]');
   var goBtn  = e.target.closest('[data-dgo]');
-  if(delBtn){
-    var idx = parseInt(delBtn.dataset.dni, 10);
-    dnotesArr[idx] = '';
-    saveData('f_dnotes', dnotesArr);
-    if(idx === qi) document.getElementById('dnotes-input').value = '';
-    renderDiscoveryCards();
-  }
   if(goBtn){
     var idx = parseInt(goBtn.dataset.dgo, 10);
     qi = idx;
@@ -1138,7 +1144,6 @@ function renderMoments(){
       +     '<button data-a="like">' + liked + ' Love</button>'
       +     '<button data-a="edit">✏ Edit</button>'
       +     '<button data-a="open">⛶ Open</button>'
-      +     '<button data-a="del" class="mrem">🗑 Remove</button>'
       +   '</div>'
       + '</div>'
       + '</div>';
@@ -1188,9 +1193,6 @@ function renderMoments(){
         }
       }
       if(a === 'open'){ openMov(origIdx, moments); }
-      if(a === 'del'){
-        if(confirm('Remove this moment?')){ deleteMoment(origIdx); }
-      }
     };
     S.appendChild(d);
   });
@@ -1275,11 +1277,7 @@ function addMoment(){
   if(btn){var orig=btn.textContent;btn.textContent='Saved ♥';setTimeout(function(){btn.textContent=orig;},1500);}
   } catch(e){alert('Moment error: '+e.message);}
 }
-function deleteMoment(i){
-  moments.splice(i,1);
-  saveData('f_moments', moments);
-  renderMoments();
-}
+// Moments are never deletable from the UI — they are the heart of the board.
 renderMoments();
 
 // ===== Reading Together =====
@@ -1335,7 +1333,6 @@ function renderBooks(){
       +     '<button data-a="like">'+liked+' Love</button>'
       +     '<button data-a="edit">✏ Edit</button>'
       +     '<button data-a="open">⛶ Open</button>'
-      +     '<button data-a="del" class="mrem">🗑 Remove</button>'
       +   '</div>'
       + '</div>'
       + '</div>';
@@ -1363,7 +1360,6 @@ function renderBooks(){
         }
       }
       if(a==='open'){ openMov(0, [books[i]]); }
-      if(a==='del'){ if(confirm('Remove this book?')){ books.splice(i,1); saveData('f_books',books); renderBooks(); } }
     };
     S.appendChild(d);
   });
@@ -2247,21 +2243,6 @@ function addAlbum(name){
   gRend();
 }
 
-// Delete a custom album (re-assign its photos to Everyday)
-async function deleteAlbum(key){
-  if(GCH_BUILTIN.some(function(b){return b[0]===key})){return}
-  if(!confirm('Delete this album? Its photos will be moved to Everyday.'))return;
-  // move photos
-  var toMove=gphotos.filter(function(p){return p.ch===key});
-  for(var p of toMove){
-    await movePhotoToAlbum(p,'everyday',true);
-  }
-  GCH=GCH.filter(function(c){return c[0]!==key});
-  saveCustomAlbums();
-  rebuildAlbumSelect();
-  gRend();
-}
-
 // Rebuild the <select> in the upload row
 function rebuildAlbumSelect(){
   var sel=$('gchs');sel.innerHTML='';
@@ -2325,18 +2306,8 @@ async function addPhoto(file,cap,ch){
   setTimeout(function(){$('gst').textContent=''},2500);
 }
 
-// Delete photo
-async function delPhoto(p){
-  if(!confirm('Remove this photo from the gallery?'))return false;
-  if(db){
-    await db.collection('photos').doc(p.id).delete();
-  } else {
-    gphotos=gphotos.filter(function(x){return x!==p});
-    saveData('gphotos',gphotos);
-  }
-  var i=gfavs.indexOf(p.id);if(i>-1){gfavs.splice(i,1);saveData('gfavs',gfavs)}
-  return true;
-}
+// Photos are never deleted from this app — there is intentionally no delete
+// path. Moving between albums stays available (non-destructive) below.
 
 // Move photo to a different album
 async function movePhotoToAlbum(p, newAlbum, silent){
@@ -2422,12 +2393,8 @@ function renderAlbumSection(key, label, photos, isOpen, isBuiltin){
   var sum=document.createElement('summary');
   sum.innerHTML='<span>'+label+'</span><span class="alb-chip">'+photos.length+'</span>';
 
-  if(!isBuiltin && key!=='fav'){
-    var del=document.createElement('button');
-    del.className='alb-del';del.textContent='🗑';del.title='Delete album';
-    del.onclick=function(e){e.preventDefault();e.stopPropagation();deleteAlbum(key)};
-    sum.appendChild(del);
-  }
+  // Albums cannot be deleted from the UI — photos are irreplaceable, and an
+  // accidental tap on a summary shouldn't ever cost one.
   details.appendChild(sum);
 
   var body=document.createElement('div');body.className='album-body';
@@ -2475,14 +2442,12 @@ function gTable(L,S,albumKey){
       +  '<button data-a="h" title="Favourite">'+(fav?'♥':'♡')+'</button>'
       +  '<button data-a="o" title="Open">⛶</button>'
       +  '<button data-a="m" title="Move">📂</button>'
-      +  '<button data-a="d" title="Remove" class="gtile-del">🗑</button>'
       +'</div>';
     card.onclick=function(e){
       var a=e.target.dataset&&e.target.dataset.a;
       if(a==='h'){gTog(p.id,e.clientX,e.clientY);e.target.textContent=gfavs.indexOf(p.id)>-1?'♥':'♡';}
       if(a==='o'){gfilt=albumKey||'all';openOv(L.indexOf(p),false);}
       if(a==='m'){openMoveModal(p);}
-      if(a==='d'){delPhoto(p).then(function(ok){if(ok)gRend();});}
     };
     S.appendChild(card);
   });
@@ -2516,7 +2481,6 @@ function play(on){gplaying=on;clearInterval(gtimer);$('oplay').textContent=on?'�
 function openOv(i,pl){gidx=i;$('ov').classList.add('show');show();play(pl)}
 function closeOv(){$('ov').classList.remove('show');play(false)}
 $('on').onclick=function(){gidx++;show()};$('op').onclick=function(){gidx--;show()};$('oplay').onclick=function(){play(!gplaying)};$('ox').onclick=closeOv;
-$('odel').onclick=function(){var L=gListFiltered();if(!L.length)return;var was=gplaying;play(false);delPhoto(L[gidx]).then(function(ok){if(!ok){play(was);return}gRend();if(!gListFiltered().length)closeOv();else show()})};
 $('oheart').onclick=function(e){var L=gListFiltered();gTog(L[gidx].id,e.clientX,e.clientY);show()};
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'){
@@ -3769,6 +3733,90 @@ function wsTap(el){
     }
   }
 }
+
+// ===== Local experiments: quick nav, theme toggle, reveal-on-scroll =====
+(function(){
+  var qnav = document.getElementById('qnav');
+  var secs = Array.prototype.slice.call(document.querySelectorAll('main > details'));
+
+  // Give every section a stable id, then build one jump-pill per section
+  secs.forEach(function(d, i){
+    if(!d.id){
+      var t = (d.querySelector('summary').textContent || '').replace(/[^\w]+/g, '');
+      d.id = 'sec-' + (t.slice(0, 14) || i) + '-' + i;
+    }
+    d.classList.add('rise-init');
+  });
+
+  var pills = secs.map(function(d){
+    var label = (d.querySelector('summary').textContent || '')
+      .replace(/[^\x20-\x7E]/g, ' ')          // drop emoji
+      .replace(/\s+/g, ' ').trim()
+      .replace(/\s*\d+$/, '').trim();
+    var pill = document.createElement('button');
+    pill.className = 'qpill';
+    pill.type = 'button';
+    pill.textContent = label;
+    pill.onclick = function(){
+      if(!d.open) d.open = true;
+      d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setActive(d);
+    };
+    qnav.appendChild(pill);
+    return pill;
+  });
+
+  function setActive(d){
+    pills.forEach(function(pill, i){ pill.classList.toggle('active', secs[i] === d); });
+  }
+
+  // Active pill follows scroll position
+  window.addEventListener('scroll', function(){
+    var line = window.innerHeight * 0.35, cur = secs[0];
+    secs.forEach(function(d){
+      if(d.getBoundingClientRect().top <= line) cur = d;
+    });
+    setActive(cur);
+  }, { passive: true });
+  if(secs.length) setActive(secs[0]);
+
+  // Sections rise in as they enter the viewport (no-op with reduced motion:
+  // the CSS only animates when the OS allows motion)
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    secs.forEach(function(d){ io.observe(d); });
+  } else {
+    secs.forEach(function(d){ d.classList.add('in'); });
+  }
+
+  // Theme toggle: auto (follow OS) -> light -> dark, persisted
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-btn');
+  function applyTheme(t){
+    if(t === 'auto') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', t);
+    btn.textContent = t === 'dark' ? '\uD83C\uDF19' : t === 'light' ? '\u2600\uFE0F' : '\u25D0';
+    btn.title = 'Theme: ' + t + ' — tap to change';
+    sv('ui_theme', t);
+  }
+  var theme = ld('ui_theme', 'auto');
+  applyTheme(theme);
+  btn.onclick = function(){
+    var next = theme === 'auto' ? 'light' : theme === 'light' ? 'dark' : 'auto';
+    theme = next; applyTheme(next);
+  };
+
+  // Back-to-top
+  var top = document.getElementById('to-top');
+  top.onclick = function(){ window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  window.addEventListener('scroll', function(){
+    top.classList.toggle('show', window.scrollY > 600);
+  }, { passive: true });
+})();
 
 // ===== Music player (YouTube IFrame API) =====
 (function(){

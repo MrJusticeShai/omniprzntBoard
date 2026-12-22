@@ -308,3 +308,77 @@ test('direct MP3 link replaces the YouTube song cleanly', async ({ page }) => {
   expect(back.ytid).toBe('ABCDEFGHIJK');
   expect(back.url).toBe('');
 });
+
+// ─────────────────────────────────────────────
+// Local experiments: quick nav + theme toggle
+// ─────────────────────────────────────────────
+test('quick nav offers one jump pill per section and opens the target', async ({ page }) => {
+  await openApp(page);
+
+  const sections = await page.locator('main > details').count();
+  const pills = page.locator('#qnav .qpill');
+  expect(await pills.count()).toBe(sections);
+  expect(await page.locator('#qnav .qpill').first().textContent()).toContain('Done');
+
+  const playPill = page.locator('#qnav .qpill', { hasText: 'Play Space' });
+  await playPill.click();
+  await expect(page.locator('details:has(summary:has-text("Play Space"))')).toHaveAttribute('open', '');
+});
+
+test('theme toggle cycles auto-light-dark and persists across reload', async ({ page }) => {
+  await openApp(page);
+
+  expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBeNull();
+
+  await page.locator('#theme-btn').click();          // auto -> light
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.locator('#theme-btn').click();          // light -> dark
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(await page.evaluate(() => localStorage.getItem('ui_theme'))).toContain('dark');
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark'); // restored, not reset
+
+  await page.evaluate(() => localStorage.setItem('ui_theme', JSON.stringify('auto')));
+});
+
+// ─────────────────────────────────────────────
+// Guard: the app has no destructive affordances
+// ─────────────────────────────────────────────
+test('source contains no delete/remove code paths for shared content', async () => {
+  const fs = require('fs');
+  const path = require('path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+
+  // UI hooks, handlers and mutation calls that must not exist at all
+  const forbidden = [
+    'gtile-del', 'alb-del', 'odel', 'mrem',
+    'deleteMoment', 'deleteAlbum', 'delPhoto',
+    'data-a="del"', 'data-a=\'del\'',
+    '\uD83D\uDDD1 Remove', 'Remove</button>',
+    'Remove this moment', 'Remove this photo', 'Remove this book',
+    'Delete this album',
+    'moments.splice', 'books.splice', 'ol.splice',
+    "collection('photos').doc(p.id).delete()"
+  ];
+  for (const token of forbidden) {
+    expect(src.includes(token), `source should not contain "${token}"`).toBe(false);
+  }
+});
+
+test('gallery exposes favourite, open and move — never delete', async ({ page }) => {
+  await openApp(page);
+
+  const gallery = page.locator('#gallery-section');
+  const isOpen = await gallery.evaluate(el => el.hasAttribute('open'));
+  if (!isOpen) await gallery.locator('> summary').click();
+  await page.waitForTimeout(300);
+
+  await expect(page.locator('#odel')).toHaveCount(0);          // overlay delete gone
+  await expect(page.locator('.alb-del')).toHaveCount(0);       // album delete gone
+  await expect(page.locator('.gtile-del')).toHaveCount(0);     // tile delete gone
+
+  // Overlay controls are navigation, slideshow and love — nothing else
+  const ctl = await page.locator('#octl button').allTextContents();
+  expect(ctl.join('|')).not.toContain('\uD83D\uDDD1');
+});

@@ -204,30 +204,37 @@ test('edit a moment — updated body persists', async ({ page }) => {
 });
 
 // ─────────────────────────────────────────────
-// 6. Delete a moment
+// 6. Moments cannot be deleted from the UI
 // ─────────────────────────────────────────────
-test('delete a moment — card is removed', async ({ page }) => {
+test('moment cards expose Love/Edit/Open only — no delete path', async ({ page }) => {
   await openApp(page);
   await openMomentsSection(page);
 
-  await page.fill('#mom-title', 'To Delete');
-  await page.fill('#mom-body', 'Gone soon.');
+  await page.fill('#mom-title', 'Keep Forever');
+  await page.fill('#mom-body', 'This moment must stay.');
   await page.click('#btn-add-moment');
   await page.waitForTimeout(300);
 
-  const countBefore = await page.locator('#mom-stage .mcard').count();
-
   const card = page.locator('#mom-stage .mcard').first();
-  await card.click(); // flip
+  await card.click(); // flip to the back
   await page.waitForTimeout(400);
 
-  // Accept the confirm dialog
-  page.once('dialog', d => d.accept());
-  await card.locator('[data-a="del"]').click();
-  await page.waitForTimeout(300);
+  // Exactly the three safe actions, nothing else
+  const actions = await card.locator('.mbtns button').allTextContents();
+  expect(actions.length).toBe(3);
+  expect(actions.join('|')).toContain('Love');
+  expect(actions.join('|')).toContain('Edit');
+  expect(actions.join('|')).toContain('Open');
+  await expect(card.locator('.mrem')).toHaveCount(0);
+  await expect(card.locator('[data-a="del"]')).toHaveCount(0);
 
-  const countAfter = await page.locator('#mom-stage .mcard').count();
-  expect(countAfter).toBe(countBefore - 1);
+  // And no delete helper exists to call from the console
+  expect(await page.evaluate(() => typeof window.deleteMoment)).toBe('undefined');
+
+  // The moment survives a reload
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await openMomentsSection(page);
+  await expect(page.locator('#mom-stage')).toContainText('Keep Forever');
 });
 
 // ─────────────────────────────────────────────
@@ -306,9 +313,9 @@ test('add a spinner idea — appears in list', async ({ page }) => {
 });
 
 // ─────────────────────────────────────────────
-// 10. Remove a spinner idea
+// 10. Spinner ideas can be pruned — ✕ per idea
 // ─────────────────────────────────────────────
-test('remove a spinner idea — removed from list correctly', async ({ page }) => {
+test('spinner idea can be added and then removed with its ✕ button', async ({ page }) => {
   await openApp(page);
 
   const spinSection = page.locator('details:has(#wheel)');
@@ -316,28 +323,30 @@ test('remove a spinner idea — removed from list correctly', async ({ page }) =
   if (!isOpen) await spinSection.locator('summary').click();
   await page.waitForTimeout(200);
 
-  // Add two distinct ideas so we can verify the right one is removed
-  await page.fill('#newd', 'IdeaAlpha');
-  await page.click('#addd');
-  await page.waitForTimeout(200);
-  await page.fill('#newd', 'IdeaBeta');
-  await page.click('#addd');
-  await page.waitForTimeout(200);
-
   const countBefore = await page.locator('#ideas-list div').count();
 
-  // Remove the first idea in the list (IdeaBeta was added last, appears first)
-  page.once('dialog', d => d.accept());
-  await page.locator('#ideas-list div button').first().click();
+  await page.fill('#newd', 'IdeaAlpha');
+  await page.click('#addd');
   await page.waitForTimeout(300);
 
-  expect(await page.locator('#ideas-list div').count()).toBe(countBefore - 1);
+  expect(await page.locator('#ideas-list div').count()).toBe(countBefore + 1);
+
+  // Every idea row carries exactly one ✕ prune button
+  await expect(page.locator('#ideas-list div button[title="Remove idea"]'))
+    .toHaveCount(countBefore + 1);
+
+  const row = page.locator('#ideas-list div').filter({ hasText: 'IdeaAlpha' });
+  await row.locator('button[title="Remove idea"]').click();
+  await page.waitForTimeout(300);
+
+  await expect(page.locator('#ideas-list')).not.toContainText('IdeaAlpha');
+  expect(await page.locator('#ideas-list div').count()).toBe(countBefore);
 });
 
 // ─────────────────────────────────────────────
-// 11. Add and remove an Incoming list item
+// 11. Incoming items are add-only — no remove buttons
 // ─────────────────────────────────────────────
-test('add and remove an Incoming list item without marking done', async ({ page }) => {
+test('incoming list item appears and stays — no remove control', async ({ page }) => {
   await openApp(page);
 
   // Open the Incoming section first — inputs inside a closed <details> are hidden
@@ -350,20 +359,12 @@ test('add and remove an Incoming list item without marking done', async ({ page 
   await page.click('#addi');
   await page.waitForTimeout(300);
 
-  // Item appears in Incoming
   await expect(page.locator('#inc')).toContainText('Coffee date');
-
-  // Check that the Done list does NOT contain it
   await expect(page.locator('#done')).not.toContainText('Coffee date');
 
-  // Remove it via the ✕ button — accept confirm
-  const row = page.locator('#inc .item').filter({ hasText: 'Coffee date' });
-  page.once('dialog', d => d.accept());
-  await row.locator('button[title="Remove"]').click();
-  await page.waitForTimeout(300);
-
-  await expect(page.locator('#inc')).not.toContainText('Coffee date');
-  await expect(page.locator('#done')).not.toContainText('Coffee date');
+  // Rows carry a checkbox and a chip only — no ✕ button, nothing titled Remove
+  await expect(page.locator('#inc button[title="Remove"]')).toHaveCount(0);
+  await expect(page.locator('#inc .item button')).toHaveCount(0);
 });
 
 // ─────────────────────────────────────────────
