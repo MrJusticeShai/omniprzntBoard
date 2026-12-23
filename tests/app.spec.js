@@ -346,13 +346,12 @@ test('spinner idea can be added and then removed with its ✕ button', async ({ 
 // ─────────────────────────────────────────────
 // 11. Incoming items are add-only — no remove buttons
 // ─────────────────────────────────────────────
-test('incoming list item appears and stays — no remove control', async ({ page }) => {
+test('incoming item can be added and then removed via its ✕ button', async ({ page }) => {
   await openApp(page);
 
-  // Open the Incoming section first — inputs inside a closed <details> are hidden
   const incSection = page.locator('details:has(#inc)');
   const isOpen = await incSection.evaluate(el => el.hasAttribute('open'));
-  if (!isOpen) await incSection.locator('summary').click();
+  if (!isOpen) await incSection.locator('> summary').click();
   await page.waitForTimeout(200);
 
   await page.fill('#newi', 'Coffee date');
@@ -362,14 +361,64 @@ test('incoming list item appears and stays — no remove control', async ({ page
   await expect(page.locator('#inc')).toContainText('Coffee date');
   await expect(page.locator('#done')).not.toContainText('Coffee date');
 
-  // Rows carry a checkbox and a chip only — no ✕ button, nothing titled Remove
-  await expect(page.locator('#inc button[title="Remove"]')).toHaveCount(0);
-  await expect(page.locator('#inc .item button')).toHaveCount(0);
+  const row = page.locator('#inc .item').filter({ hasText: 'Coffee date' });
+  page.once('dialog', d => d.accept());
+  await row.locator('button[title="Remove item"]').click();
+  await page.waitForTimeout(300);
+
+  await expect(page.locator('#inc')).not.toContainText('Coffee date');
+  await expect(page.locator('#done')).not.toContainText('Coffee date');
 });
 
-// ─────────────────────────────────────────────
-// 12. Canvas does not overflow on mobile viewport
-// ─────────────────────────────────────────────
+test('done item can be removed from the timeline after being ticked', async ({ page }) => {
+  await openApp(page);
+
+  const incSection = page.locator('details:has(#inc)');
+  if (!(await incSection.evaluate(el => el.hasAttribute('open')))) await incSection.locator('> summary').click();
+  await page.locator('#inc .item').filter({ hasText: 'Bowling' }).locator('input').check();
+  await page.waitForTimeout(300);
+
+  const doneSection = page.locator('details:has(#done)');
+  if (!(await doneSection.evaluate(el => el.hasAttribute('open')))) await doneSection.locator('> summary').click();
+  await page.waitForTimeout(200);
+
+  const row = page.locator('#done .item').filter({ hasText: 'Bowling' });
+  await expect(row).toHaveCount(1);
+
+  page.once('dialog', d => d.accept());
+  await row.locator('button[title="Remove item"]').click();
+  await page.waitForTimeout(300);
+
+  await expect(page.locator('#done')).not.toContainText('Bowling');
+  await expect(page.locator('#inc')).not.toContainText('Bowling');
+});
+
+test('a deliberately removed default item does not resurrect until re-added', async ({ page }) => {
+  await openApp(page);
+
+  const incSection = page.locator('details:has(#inc)');
+  if (!(await incSection.evaluate(el => el.hasAttribute('open')))) await incSection.locator('> summary').click();
+  await page.waitForTimeout(200);
+
+  const row = page.locator('#inc .item').filter({ hasText: 'Aquarium' });
+  page.once('dialog', d => d.accept());
+  await row.locator('button[title="Remove item"]').click();
+  await page.waitForTimeout(300);
+
+  await expect(page.locator('#inc')).not.toContainText('Aquarium');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(400);
+  await expect(page.locator('#inc')).not.toContainText('Aquarium'); // stayed removed across reload
+
+  // Adding the same name back restores it
+  const inc2 = page.locator('details:has(#inc)');
+  if (!(await inc2.evaluate(el => el.hasAttribute('open')))) await inc2.locator('> summary').click();
+  await page.fill('#newi', 'Aquarium');
+  await page.click('#addi');
+  await page.waitForTimeout(300);
+  await expect(page.locator('#inc')).toContainText('Aquarium');
+});
+
 test('canvas wheel fits within mobile viewport width', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openApp(page);

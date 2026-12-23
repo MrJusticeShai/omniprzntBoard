@@ -296,7 +296,9 @@ small{color:var(--mute)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
 summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 .hero{position:relative;text-align:center;margin:6px 0 4px}
-.hero h1{margin:10px 0 6px;font-size:2.3rem;letter-spacing:.02em;background:linear-gradient(120deg,var(--accent),#ff8fab 60%,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero h1{margin:10px 0 6px;font-size:2.3rem;letter-spacing:.02em;color:var(--ink)}
+.hero-title-text{background:linear-gradient(120deg,var(--accent),#ff8fab 60%,var(--accent));-webkit-background-clip:text;background-clip:text;color:var(--accent);-webkit-text-fill-color:transparent}
+.hero h1 .beat{color:#ffc928;-webkit-text-fill-color:initial;filter:drop-shadow(0 2px 5px #e9a90055);margin-left:.08em}
 .hero .sub{margin:0 0 6px;letter-spacing:.14em;text-transform:uppercase;font-style:normal;font-size:.78rem}
 .hero::after{content:"· ♥ ·";display:block;color:var(--accent);opacity:.6;font-size:.9rem;margin-top:8px}
 .ghost-btn{background:none;border:1px solid var(--soft);color:var(--mute);padding:6px 14px;border-radius:999px;font-size:.85rem;cursor:pointer}
@@ -312,6 +314,136 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
   details.rise-init{opacity:0;transform:translateY(14px)}
   details.rise-init.in{opacity:1;transform:none;transition:opacity .5s ease,transform .5s ease}
 }
+/* ===== Two-state theme: light only, dark only, OS default on first visit ===== */
+/* (handled in JS — data-theme is always set to light or dark) */
+
+/* ===== Done timeline ===== */
+.done-hdr{margin:14px 0 2px;font-size:.78rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--soft);padding-bottom:3px}
+
+/* ===== Classic Games ===== */
+.game-section{background:var(--card);border:1px solid var(--soft);border-radius:16px;margin:8px 0}
+.game-section>summary{cursor:pointer;list-style:none;padding:14px 18px;font-size:1.05rem;font-weight:bold;display:flex;align-items:center;gap:10px}
+.game-section>summary::-webkit-details-marker{display:none}
+.game-section>summary::after{content:"\2665";margin-left:auto;color:var(--accent);transition:transform .3s}
+.game-section[open]>summary::after{transform:rotate(180deg) scale(1.3)}
+.game-section{overflow-anchor:none}
+.game-section > .body{animation:none}
+.game-section > summary{touch-action:manipulation;min-height:48px}
+.game-section button:hover,.game-screen button:hover{transform:none}
+.game-wrap{display:flex;justify-content:center;margin:8px 0}
+.game-wrap canvas{border:2px solid var(--soft);border-radius:8px;background:#111;display:block;max-width:100%;touch-action:none}
+.game-info{text-align:center;font-size:.88rem;color:var(--mute);margin:4px 0}
+.game-info b{color:var(--accent)}
+.game-btns{display:flex;gap:8px;justify-content:center;margin:6px 0}
+.game-hint{text-align:center;font-size:.75rem;color:var(--mute);margin-top:2px}
+.game-pad{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.game-pad button{min-width:44px;min-height:44px;touch-action:manipulation}
+.game-wrap canvas{touch-action:none}
+.spot-boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.spot-board{display:block;width:100%;height:auto;border:2px solid var(--soft);border-radius:12px;cursor:crosshair;touch-action:manipulation}
+.spot-board:focus-visible{outline:3px solid var(--accent)}
+.spot-label{text-align:center;font-weight:600;font-size:.85rem;margin:4px 0}
+.spot-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.spot-tools label{font-size:.85rem}
+.spot-tools select,.spot-tools input{max-width:100%;font:inherit}
+.spot-editor{max-width:480px}
+.spot-list{display:flex;gap:6px;flex-wrap:wrap}
+.sl-frame{padding:8px;border-radius:15px;background:linear-gradient(135deg,#956039,#e2b576 40%,#704022);box-shadow:0 5px 16px #0003;max-width:536px;margin:12px auto}
+.vault-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px;margin:12px 0}
+.vault-card{display:flex;flex-direction:column;gap:5px;padding:5px;border:1px solid var(--soft);background:var(--card);border-radius:12px;color:var(--ink);cursor:pointer;font:inherit;font-size:.75rem;overflow:hidden}
+.vault-card img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}
+#spot-reward img{display:block;max-width:100%;max-height:65vh;margin:auto;border-radius:12px}
+#spot-reward[hidden]{display:none}
+#vault-map{touch-action:manipulation}
+.game-view-tools{display:flex;justify-content:flex-end;position:relative;z-index:2;margin:4px 0 8px}
+.game-view-tools button{font:inherit;font-size:.8rem;border-radius:999px;padding:6px 13px;cursor:pointer}
+.game-view-full,.game-view-fallback{background:var(--bg);color:var(--ink);box-sizing:border-box;overflow:auto;padding:16px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom));width:100%;height:100%}
+.game-view-fallback{position:fixed!important;inset:0!important;z-index:40!important;border-radius:0!important;max-width:none!important;height:100dvh!important}
+.game-view-full .game-view-tools,.game-view-fallback .game-view-tools{position:sticky;top:0;background:var(--bg);padding:6px;z-index:5}
+.game-view-full canvas,.game-view-fallback canvas{max-height:65vh;height:auto!important;object-fit:contain}
+.game-view-full .spot-boards canvas,.game-view-fallback .spot-boards canvas{width:100%;max-height:none}
+html.game-view-lock{overflow:hidden}
+.game-screen{position:fixed;inset:0;z-index:1000;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;box-sizing:border-box}
+.game-screen:fullscreen{width:100%;height:100%;background:var(--bg)}
+.game-screen-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));background:var(--card);border-bottom:1px solid var(--soft);flex-shrink:0;font-weight:bold}
+.game-screen-bar button{background:var(--accent);color:white;border:0;border-radius:999px;padding:9px 15px;cursor:pointer;font:inherit}
+.game-screen-content{overflow:auto;flex:1;min-height:0;padding:12px max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom))}
+.game-screen-content > .game-screen-root{margin:0 auto;max-width:1000px}
+.game-screen .game-view-tools{display:none}
+.game-screen canvas{max-height:65vh;height:auto!important;object-fit:contain}
+.game-screen .spot-boards canvas{max-height:none;width:100%}
+.game-screen #pzl-picker,.game-screen #pzl-ov{z-index:1010!important}
+.game-screen-bar{min-height:48px;padding-top:max(6px,env(safe-area-inset-top));padding-bottom:6px}
+.game-screen-actions{display:flex;gap:6px;align-items:center}
+.game-result{position:absolute;inset:48px 0 0;z-index:3;display:grid;place-items:center;background:#180e1bb3;padding:16px}
+.game-result-card{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;background:var(--card);color:var(--ink);border:1px solid var(--soft);border-radius:18px;padding:22px;box-shadow:0 8px 32px #0005}
+.game-result-card h2{width:100%;text-align:center;margin:0 0 5px}
+.game-result-card button{min-height:44px}
+.game-screen-bar > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game-screen-bar button{font-size:.83rem;padding:7px 11px;white-space:nowrap}
+.game-screen .spot-swap{display:none}
+.game-screen-content{padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom));overscroll-behavior:contain}
+.game-screen-root{border:0!important;box-shadow:none!important}
+.game-screen details.game-screen-root > summary{display:none}
+.game-screen .game-screen-root > .body{padding:0;animation:none}
+.game-screen.arcade-screen .game-screen-content{display:flex;align-items:center;justify-content:center;overflow:hidden}
+.game-screen.arcade-screen .game-screen-root{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.game-screen.arcade-screen .game-screen-root > .body{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative}
+.game-screen.arcade-screen .game-wrap{flex:1;min-height:0;width:100%;margin:0;align-items:center}
+.game-screen.arcade-screen .game-wrap canvas{width:auto!important;height:auto!important;max-width:100%!important;max-height:calc(100dvh - 112px)!important;object-fit:contain;touch-action:none}
+.game-screen.arcade-screen .game-screen-root > .body > .game-btns,
+.game-screen.arcade-screen .game-hint{display:none}
+.game-screen.arcade-screen .game-info{margin:0;font-size:.8rem}
+.game-screen.arcade-screen .game-pad{display:none;margin:0;gap:6px}
+@media(pointer:coarse),(max-width:700px){
+  .game-screen.arcade-screen .game-pad{display:flex;flex-shrink:0}
+  .game-screen.arcade-screen .game-pad button{min-width:48px;min-height:44px;touch-action:none}
+  .game-screen.arcade-screen .game-wrap canvas{max-height:calc(100dvh - 155px)!important}
+}
+.game-screen .spot-board{max-height:none}
+.game-screen #game-ladders .game-hint{display:none}
+.game-screen #game-ladders .sl-frame{width:100%;max-width:min(78dvh,96vw);margin:4px auto}
+.game-screen #game-ladders #sl-board{max-width:none!important;max-height:none!important}
+@media(max-width:700px) and (orientation:portrait){
+  .game-screen #game-spot .spot-boards{grid-template-columns:1fr}
+  .game-screen #game-spot .spot-boards > div:not(.spot-visible){display:none}
+  .game-screen .spot-swap{display:block}
+}
+@media(max-width:480px){.spot-boards{grid-template-columns:1fr}}
+
+/* ===== Quick nav ===== */
+.hero{text-align:center}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
+summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
+.ghost-btn{background:none;border:1px solid var(--soft);color:var(--mute);padding:6px 14px;border-radius:999px;font-size:.85rem;cursor:pointer}
+.ghost-btn:hover{color:var(--accent);border-color:var(--accent);transform:none}
+.qnav{position:sticky;top:6px;z-index:6;display:flex;gap:6px;overflow-x:auto;padding:8px 2px;margin:0 -2px 10px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(8px);scrollbar-width:none}
+.qnav::-webkit-scrollbar{display:none}
+.qpill{font:inherit;font-size:.76rem;border:1px solid var(--soft);background:var(--card);color:var(--ink);padding:6px 14px;border-radius:999px;white-space:nowrap;cursor:pointer;transition:transform .15s,background .2s,color .2s}
+.qpill:hover{transform:scale(1.05)}
+.qpill.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+#to-top{position:fixed;right:14px;bottom:52px;z-index:20;width:38px;height:38px;border-radius:50%;padding:0;font-size:1rem;background:var(--card);border:1px solid var(--soft);color:var(--accent);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s}
+#to-top.show{opacity:1;pointer-events:auto}
+@media(prefers-reduced-motion:no-preference){details.rise-init{opacity:0;transform:translateY(14px)}details.rise-init.in{opacity:1;transform:none;transition:opacity .5s ease,transform .5s ease}}
+
+/* ===== Styling Studio ===== */
+.st-wrap{display:flex;flex-direction:column;gap:10px}
+.st-canvas{position:relative;width:100%;max-width:340px;aspect-ratio:4/5;margin:0 auto;background:var(--bg);border:1px solid var(--soft);border-radius:14px;overflow:hidden;touch-action:none}
+.st-canvas img.st-base{width:100%;height:100%;object-fit:cover;display:block}
+.st-layer{position:absolute}
+.st-layer.sel{outline:2px dashed var(--accent);outline-offset:2px}
+.st-layer svg{width:100%;height:auto;display:block;pointer-events:none}
+.st-pal{display:flex;gap:6px;flex-wrap:wrap}
+.st-tools{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:4px}
+.st-tools button{font:inherit;font-size:.75rem;padding:5px 12px}
+.st-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.st-look{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--soft);border-radius:999px;padding:4px 10px;margin:3px;font-size:.78rem}
+.st-look button{font:inherit;font-size:.7rem;padding:3px 8px;background:none;color:var(--mute);border:1px solid var(--soft);border-radius:999px;cursor:pointer}
+.st-msg{font-size:.8rem;color:var(--mute);text-align:center;min-height:1.4em}
+.st-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.st-grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--soft);cursor:pointer}
+.st-grid img:hover{transform:scale(1.04)}
+
 </style>
 
 <!-- Firebase SDK (compat mode for browser) -->
@@ -327,9 +459,9 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 </div>
 <main>
 <div class="hero">
-  <h1>Us <span class="beat">💛</span></h1>
+  <h1><span class="hero-title-text">Us</span> <span class="beat">💛</span></h1>
   <p class="sub">Babyydiamond · beautifulGirl · thabyBear</p>
-  <button id="theme-btn" class="ghost-btn" type="button" title="Switch theme">◐</button>
+  <button id="theme-btn" class="ghost-btn" type="button" title="Switch theme">☀️</button>
 </div>
 <nav id="qnav" class="qnav" aria-label="Jump to a section"></nav>
 
@@ -458,8 +590,24 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 
 <details><summary>🎮 Play Space</summary><div class="body">
 
+<details class="game-section" id="board-card-games"><summary>🃏 Board &amp; Card Games</summary><div class="body">
+<details class="game-section" id="game-ladders"><summary>🐍 Snakes and Ladders</summary><div class="body">
+  <p class="game-hint">Two players take turns rolling to reach 100. Choose a piece or a gallery photo before playing.</p>
+  <details class="sl-options" open><summary>Players &amp; pieces</summary>
+  <div class="spot-tools" id="sl-setup">
+    <label>Player 1 <input id="sl-name1" value="Player 1" maxlength="20"></label>
+    <label>Piece <select id="sl-piece1"></select></label>
+    <label>Player 2 <input id="sl-name2" value="Player 2" maxlength="20"></label>
+    <label>Piece <select id="sl-piece2"></select></label>
+  </div>
+  </details>
+  <div class="game-info" id="sl-turn" aria-live="polite"></div>
+  <div class="sl-frame"><canvas id="sl-board" width="600" height="600" style="width:100%;max-width:520px;display:block;margin:auto;border-radius:10px"></canvas></div>
+  <div class="game-info" id="sl-status" aria-live="polite"></div>
+  <div class="game-btns"><button id="sl-roll" type="button">🎲 Roll dice</button><button id="sl-skip" type="button" class="ps-sec">Skip turn</button><button id="sl-reset" type="button" class="ps-sec">↺ Reset</button></div>
+</div></details>
   <!-- Truth or Dare -->
-  <div class="ps-heading">Truth or Dare</div>
+  <details class="game-section full-game" id="game-truth-dare" data-game-title="Truth or Dare"><summary>🤔 Truth or Dare</summary><div class="body">
   <div class="ps-sub">Pick a stack, tap the card to reveal. Tap again to flip back.</div>
   <div class="ps-tabs">
     <button class="ps-tab active" id="td-tab-truth" onclick="tdSwitch('truth')">🤔 Truth</button>
@@ -488,7 +636,8 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
   <div class="ps-divider"></div>
 
   <!-- Would You Rather -->
-  <div class="ps-heading">Would You Rather</div>
+  </div></details>
+  <details class="game-section full-game" id="game-would-rather" data-game-title="Would You Rather"><summary>💘 Would You Rather</summary><div class="body">
   <div class="ps-sub">Reveal a scenario — each of you pick a side. See where you agree. 💘</div>
   <div class="ps-card-wrap">
     <div class="ps-card ps-card-lg" id="lg-card">
@@ -515,7 +664,8 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
   <div class="ps-divider"></div>
 
   <!-- This or That -->
-  <div class="ps-heading">This or That</div>
+  </div></details>
+  <details class="game-section full-game" id="game-this-or-that" data-game-title="This or That"><summary>💫 This or That</summary><div class="body">
   <div class="ps-sub">Quick fire — no thinking, just pick. See how well you match 💫</div>
   <div class="ps-card-wrap">
     <div class="ps-card ps-card-lg" id="tt-card">
@@ -541,8 +691,12 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 
   <div class="ps-divider"></div>
 
+</div></details>
+
+
+
 <!-- ===== Story Puzzles (generated from Our Moments) ===== -->
-  <div class="ps-heading">💞 Story Puzzles</div>
+<details class="game-section full-game" id="game-story-puzzles" data-game-title="Story Puzzles"><summary>💞 Story Puzzles</summary><div class="body">
   <div class="ps-sub">Questions about our story. Each level goes deeper. 10 words per puzzle — 5 Across &amp; 5 Down.</div>
   <div id="sp-empty" style="display:none;text-align:center;padding:14px;color:var(--mute)">No moments yet — add some in <b>Our Moments</b> first, then come back and play ♥</div>
   <div class="ps-tabs" id="sp-tabs">
@@ -596,7 +750,7 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 
 </div></details>
 
-<details><summary>🧩 Jigsaw Puzzle</summary><div class="body">
+<details class="game-section full-game jigsaw-game" id="game-jigsaw"><summary>🧩 Jigsaw Puzzle</summary><div class="body">
   <p style="font-size:.88rem;color:var(--mute);margin:0 0 10px">Pick a photo from your gallery, choose difficulty, and solve it together 💘</p>
   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px">
     <span style="font-size:.88rem;font-weight:600">Difficulty:</span>
@@ -621,6 +775,109 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
   </div>
   <div id="pzl-thumb" style="margin-top:10px"></div>
 </div></details>
+</div></details>
+<details class="game-section" id="arcade-games"><summary>🕹 Arcade</summary><div class="body">
+<details class="game-section" id="game-spot"><summary>🔎 Spot the Difference Vault</summary><div class="body">
+  <p class="game-hint">Compare two altered photos. Find every difference to unlock the untouched picture.</p>
+  <details class="spot-options" open><summary>Choose photo &amp; difficulty</summary>
+  <div class="spot-tools">
+    <label>Gallery photo <select id="spot-photo"></select></label>
+    <label>Local photo <input id="spot-file" type="file" accept="image/*"></label>
+    <label>Differences <select id="spot-difficulty"><option>3</option><option selected>5</option><option>7</option></select></label>
+  </div>
+  </details>
+  <div class="spot-boards">
+    <div><div class="spot-label">Picture A</div><canvas id="spot-a" class="spot-board" width="600" height="450" tabindex="0" aria-label="Picture A"></canvas></div>
+    <div><div class="spot-label">Picture B</div><canvas id="spot-b" class="spot-board" width="600" height="450" tabindex="0" aria-label="Picture B"></canvas></div>
+  </div>
+  <div class="game-info" aria-live="polite">Found <b id="spot-score">0</b> / <b id="spot-total">5</b> · <span id="spot-msg">Choose a photo to begin.</span></div>
+  <div class="game-btns"><button id="spot-new" type="button">↻ New round</button><button id="spot-hint" type="button" class="ps-sec">💡 Hint</button></div>
+  <div id="spot-reward" hidden><h3>💛 The original</h3><img id="spot-original" alt="Untouched original photo"></div>
+  <details class="spot-editor"><summary>🎨 Set up photo edits</summary><div class="body">
+    <p class="game-hint">Trace a real object, finish the outline, then tap an empty place to copy it. Repeat for more objects. You can also outline a shirt or person for photo-based edits.</p>
+    <div class="spot-tools">
+      <label>Mark <select id="vault-tool"><option value="object">Object to copy</option><option value="person">Person outline</option><option value="shirt">Shirt outline</option></select></label>
+      <label>Backdrop photo <select id="vault-backdrop"><option value="">Choose a backdrop photo</option></select></label>
+    </div>
+    <canvas id="vault-map" class="spot-board" width="600" height="450" aria-label="Mark photo regions"></canvas>
+    <div class="game-btns"><button id="vault-finish" type="button">Finish outline</button><button id="vault-clear" class="ps-sec" type="button">Undo mark</button><button id="vault-save" type="button">Save setup</button></div>
+    <p id="vault-setup-msg" class="game-hint" aria-live="polite"></p>
+  </div></details>
+  <details class="spot-editor"><summary>🗃 Photo Vault</summary><div class="body">
+    <p class="game-hint">Generate playable variations using pixels from your photos and save them on this device. Mark objects for more precise copies.</p>
+    <div class="spot-tools">
+      <label>Rounds per photo <select id="vault-count"><option>12</option><option selected>24</option><option>48</option></select></label>
+      <label><input id="vault-all" type="checkbox"> All gallery photos</label>
+    </div>
+    <div class="game-btns"><button id="vault-build" type="button">✨ Generate vault</button><button id="vault-stop" class="ps-sec" type="button">Stop</button></div>
+    <p id="vault-status" class="game-hint" aria-live="polite"></p>
+    <div id="vault-grid" class="vault-grid"></div>
+    <div class="game-btns"><button id="vault-more" class="ps-sec" type="button">More rounds</button><button id="vault-clear-rounds" class="ps-sec" type="button">Clear vault rounds</button></div>
+  </div></details>
+</div></details>
+
+</div></details>
+
+<details class="game-section" id="retro-games"><summary>👾 Retro Games</summary><div class="body">
+<details class="game-section" id="game-snake"><summary>🐍 Snake</summary><div class="body">
+  <div class="game-wrap"><canvas id="snake-canvas" width="300" height="300"></canvas></div>
+  <div class="game-info">Score: <b id="snake-score">0</b> &nbsp; Best: <b id="snake-best">0</b></div>
+  <div class="game-btns"><button onclick="snakeStart()">▶ Start</button><button class="ps-sec" onclick="snakeStop()">■ Stop</button></div>
+  <div class="game-pad" data-game="snake"><button data-dir="left" aria-label="Left">◀</button><button data-dir="up" aria-label="Up">▲</button><button data-dir="down" aria-label="Down">▼</button><button data-dir="right" aria-label="Right">▶</button></div>
+  <div class="game-hint">Wrap around the edges. Avoid rocks and your own tail.</div>
+</div></details>
+
+<details class="game-section" id="game-bounce"><summary>🔵 Bounce Ball</summary><div class="body">
+  <div class="game-wrap"><canvas id="bounce-canvas" width="600" height="340" style="width:100%;max-width:600px;height:auto"></canvas></div>
+  <div class="game-info">Level: <b id="bounce-score">1</b> · Attempts: <b id="bounce-lives">0</b> · <span id="bounce-msg">Reach the green door</span></div>
+  <div class="game-btns"><label>Level <select id="bounce-level"></select></label><button onclick="bounceStart()">▶ Start level</button><button id="bounce-restart" type="button" class="ps-sec">↺ Restart</button></div>
+  <div class="game-pad" data-game="bounce"><button data-dir="left" aria-label="Left">◀</button><button data-dir="up" aria-label="Jump">Jump</button><button data-dir="right" aria-label="Right">▶</button></div>
+  <div class="game-hint">Hold left or right to move. Space or ↑ jumps. Watch for collapsing platforms, hidden spikes and fake doors.</div>
+</div></details>
+
+<details class="game-section" id="game-tetris"><summary>🟦 Tetris</summary><div class="body">
+  <div class="game-wrap"><canvas id="tetris-canvas" width="200" height="400"></canvas></div>
+  <div class="game-info">Score: <b id="tetris-score">0</b> &nbsp; Lines: <b id="tetris-lines">0</b></div>
+  <div class="game-btns"><button onclick="tetrisStart()">▶ Start</button><button id="tetris-pause" class="ps-sec" onclick="tetrisPause()">⏸ Pause</button></div>
+  <div class="game-pad" data-game="tetris"><button data-dir="left" aria-label="Left">◀</button><button data-dir="right" aria-label="Right">▶</button><button data-dir="up" aria-label="Rotate">↻</button><button data-dir="down" aria-label="Down">▼</button><button data-dir="drop">Drop</button></div>
+  <div class="game-hint">Move with arrows or buttons. Space drops the piece.</div>
+</div></details>
+
+<details class="game-section" id="game-pacman"><summary>👾 Pac-Man</summary><div class="body">
+  <div class="game-wrap"><canvas id="pacman-canvas" width="420" height="420" style="width:100%;max-width:440px;height:auto"></canvas></div>
+  <div class="game-info">Level: <b id="pacman-level">1</b> · Score: <b id="pacman-score">0</b> · Lives: <b id="pacman-lives">3</b> · <span id="pacman-power">Petals ready</span></div>
+  <div class="game-btns"><button onclick="pacmanStart()">▶ Start</button></div>
+  <div class="game-pad" data-game="pacman"><button data-dir="left" aria-label="Left">◀</button><button data-dir="up" aria-label="Up">▲</button><button data-dir="down" aria-label="Down">▼</button><button data-dir="right" aria-label="Right">▶</button></div>
+  <div class="game-hint">Arrow keys, swipe on the board, or use the buttons.</div>
+  <div class="game-hint">Eat the glowing corner petals to frighten and catch ghosts.</div>
+</div></details>
+</div></details>
+
+
+</div></details>
+<details id="studio-section"><summary>💇 Styling Studio <span class="chip" id="n-looks"></span></summary><div class="body">
+<small>Upload your photo and a garment photo, then tap "Collage of 6". Photos are sent to a free hosted Hugging Face Space for the AI try-on — no account or key needed. Hand layers always work offline.</small>
+<div class="st-wrap">
+  <div class="st-row" style="flex-wrap:wrap;gap:12px">
+    <label style="font-size:.85rem;font-weight:600;color:var(--ink)">Your photo<input type="file" id="st-portrait" accept="image/*" style="display:block;margin-top:4px"></label>
+    <label style="font-size:.85rem;font-weight:600;color:var(--ink)">Garment photo<input type="file" id="st-garment" accept="image/*" style="display:block;margin-top:4px"></label>
+  </div>
+  <div id="st-previews" style="display:flex;gap:10px;margin-top:8px"></div>
+  <div class="st-canvas" id="st-canvas"></div>
+  <div class="st-pal" id="st-pal" style="margin-top:8px"></div>
+  <div class="st-tools" id="st-tools"></div>
+  <div class="st-row" style="margin-top:10px">
+    <button id="st-collage" type="button">🪄 Collage of 6 ♥</button>
+    <button id="st-ai" type="button" class="ps-sec">✨ AI try-on (hosted) ♥</button>
+    <button id="st-save" type="button" class="ps-sec">💾 Save look ♥</button>
+    <button id="st-layers" type="button" class="ps-sec">✏ Layer it myself</button>
+  </div>
+  <div class="st-msg" id="st-msg"></div>
+  <div class="st-grid" id="st-grid"></div>
+  <div style="margin-top:12px"><div id="st-looks"></div></div>
+</div>
+</div></details>
+
 </main>
 
 <!-- Puzzle picker -->
@@ -666,7 +923,7 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 
 <!-- Gallery overlay -->
 <div id="ov"><div id="obg"></div><img id="oimg" alt=""><div id="ocount"></div><button id="ox">✕</button><div id="ocap"></div>
-<div id="octl"><button id="op">◀</button><button id="oplay">⏸</button><button id="oheart">♡</button><button id="on">▶</button></div></div>
+<div id="octl"><button id="op">◀</button><button id="oplay">⏸</button><button id="oheart">♡</button><button id="odel" title="Remove photo" aria-label="Remove photo">🗑 Remove</button><button id="on">▶</button></div></div>
 
 <button id="to-top" type="button" title="Back to top" aria-label="Back to top">↑</button>
 
@@ -764,7 +1021,7 @@ function saveData(key, value) {
     var patch = {};
     // Firestore doesn't support nested arrays — serialize as objects
     if(key === 'ol2'){
-      patch[key] = value.map(function(it){ return {n:it[0], t:it[1], d:it[2]}; });
+      patch[key] = value.map(function(it){ return {n:it[0], t:it[1], d:it[2], dt:it[3]||''}; });
     } else if(key === 'f_topics'){
       patch[key] = value.map(function(it){ return {a:it[0], b:it[1], c:it[2]}; });
     } else {
@@ -852,41 +1109,42 @@ DEF.forEach(function(it){
 });
 // Only save if something changed
 if(JSON.stringify(ol)!==olBefore){ sv('ol2',ol); saveData('ol2',ol); }
-function fill(el,fn){el.innerHTML='';var n=0;
-ol.forEach(function(it,i){if(!fn(it))return;n++;var l=document.createElement('div');l.className='item'+(it[2]?' done':'');
+function mkRow(it,i){var l=document.createElement('div');l.className='item'+(it[2]?' done':'');
 var cb=document.createElement('input');cb.type='checkbox';cb.checked=!!it[2];
 cb.onclick=function(e){e.stopPropagation()};
-cb.onchange=function(){ol[i][2]=cb.checked?1:0;saveData('ol2',ol);renderAll()};
+cb.onchange=function(){ol[i][2]=cb.checked?1:0;if(cb.checked)ol[i][3]=new Date().toISOString().slice(0,10);else ol[i][3]='';saveData('ol2',ol);renderAll()};
 var sp=document.createElement('span');sp.textContent=it[0];var ch=document.createElement('span');ch.className='chip';ch.textContent=it[1];ch.style.marginLeft='auto';ch.style.textDecoration='none';
-// Items can be ticked, unticked and added — never deleted. Shared memories
-// are the point of this board, so no remove control is rendered here.
-l.appendChild(cb);l.appendChild(sp);l.appendChild(ch);el.appendChild(l)});
-if(!n){el.innerHTML='<p><small>Nothing here yet ♥</small></p>'}return n}
-var sel=document.getElementById('newt');TYPES.forEach(function(t){var o=document.createElement('option');o.textContent=t;sel.appendChild(o)});
-var newiVal='';
-var newi=document.getElementById('newi');
-newi.addEventListener('input',function(){newiVal=newi.value;});
-newi.addEventListener('change',function(){newiVal=newi.value;});
-document.getElementById('addi').onclick=function(){
-  try {
-    var val=(newiVal||newi.value).trim();
-    if(!val||val==='on'){alert('Type something first ♥');return;}
-    // If re-adding a previously deleted default item, forget the deletion
-    var removed=ld('ol_removed',[]);
-    var ri=removed.indexOf(val);
-    if(ri>-1){removed.splice(ri,1);sv('ol_removed',removed);}
-    ol.push([val,sel.value,0]);
-    sv('ol2',ol);
-    saveData('ol2',ol);
-    newi.value='';newiVal='';
-    renderAll();
-  } catch(e){ alert('Add error: '+e.message); }
-};
+var xb=document.createElement('button');xb.textContent='\u2715';xb.type='button';xb.title='Remove item';
+xb.style.cssText='background:none;color:#c79aab;border:1px solid var(--soft);border-radius:50%;width:22px;height:22px;min-width:22px;padding:0;font-size:.72rem;line-height:1;flex-shrink:0;margin-left:4px;cursor:pointer;font-family:inherit';
+(function(idx){xb.onclick=function(e){e.preventDefault();e.stopPropagation();if(!confirm('Remove "'+ol[idx][0]+'"?'))return;
+  var nm=ol[idx][0].toLowerCase();
+  if(DEF.some(function(d){return d[0].toLowerCase()===nm;})){
+    var rm=ld('ol_removed',[]);
+    if(rm.indexOf(ol[idx][0])===-1) rm.push(ol[idx][0]);
+    sv('ol_removed',rm); saveData('ol_removed',rm);
+  }
+  ol.splice(idx,1);sv('ol2',ol);saveData('ol2',ol);renderAll()};})(i);
+l.appendChild(cb);l.appendChild(sp);l.appendChild(ch);l.appendChild(xb);return l}
+function fill(el,fn){el.innerHTML='';var n=0;
+ol.forEach(function(it,i){if(!fn(it))return;n++;el.appendChild(mkRow(it,i))});
+if(!n){el.innerHTML='<p><small>Nothing here yet \u2665</small></p>'}return n}
+function fillDone(el){el.innerHTML='';var n=0;
+var done=ol.map(function(it,i){return{i:i,it:it}}).filter(function(x){return !!x.it[2]});
+var groups={},order=[];
+done.forEach(function(x){var k=((x.it[3]||'').slice(0,7))||'undated';if(!groups[k]){groups[k]=[];order.push(k)}groups[k].push(x)});
+order.sort(function(a,b){if(a===b)return 0;if(a==='undated')return 1;if(b==='undated')return -1;return a<b?1:-1});
+order.forEach(function(k){
+  var hdr=document.createElement('div');hdr.className='done-hdr';
+  hdr.textContent=k==='undated'?'Earlier \u00b7 undated':new Date(k+'-01T12:00:00').toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  el.appendChild(hdr);
+  groups[k].forEach(function(x){el.appendChild(mkRow(x.it,x.i));n++});
+});
+if(!n)el.innerHTML='<p><small>Nothing here yet \u2665</small></p>';return n}
 function renderAll(){
 var ni=fill(document.getElementById('inc'),function(x){return !x[2]});
-var nd=fill(document.getElementById('done'),function(x){return x[2]});
+var nd=fillDone(document.getElementById('done'));
 document.getElementById('ninc').textContent=ni;document.getElementById('ndone').textContent=nd;
-document.getElementById('pbar').style.width=(100*nd/ol.length)+'%';}
+document.getElementById('pbar').style.width=(100*nd/ol.length)+'%'}
 renderAll();
 
 // spinner
@@ -1411,7 +1669,7 @@ function applySnapshot(data){
   if(data['ol2'] && Array.isArray(data['ol2'])){
     // Deserialize: Firestore stores ol2 as objects {n, t, d} to avoid nested array restriction
     ol=data['ol2'].map(function(it){
-      return Array.isArray(it) ? it : [it.n||'', it.t||'Date', it.d||0];
+      return Array.isArray(it) ? it : [it.n||'', it.t||'Date', it.d||0, it.dt||''];
     });
     renderAll();
   }
@@ -2306,8 +2564,24 @@ async function addPhoto(file,cap,ch){
   setTimeout(function(){$('gst').textContent=''},2500);
 }
 
-// Photos are never deleted from this app — there is intentionally no delete
-// path. Moving between albums stays available (non-destructive) below.
+// Remove the gallery entry. Cloudinary originals require server credentials to delete.
+var gDeleting={};
+async function delPhoto(p){
+  if(!p||gDeleting[p.id]||!confirm('Remove this photo from the shared gallery?'))return false;
+  gDeleting[p.id]=true;
+  try{
+    if(db)await db.collection('photos').doc(p.id).delete();
+    gphotos=gphotos.filter(function(x){return x.id!==p.id});
+    if(!db)saveData('gphotos',gphotos);
+    var i=gfavs.indexOf(p.id);if(i>-1){gfavs.splice(i,1);saveData('gfavs',gfavs)}
+    return true;
+  }catch(e){
+    alert('Could not remove this photo: '+(e.message||'Please try again.'));
+    return false;
+  }finally{
+    delete gDeleting[p.id];
+  }
+}
 
 // Move photo to a different album
 async function movePhotoToAlbum(p, newAlbum, silent){
@@ -2442,12 +2716,14 @@ function gTable(L,S,albumKey){
       +  '<button data-a="h" title="Favourite">'+(fav?'♥':'♡')+'</button>'
       +  '<button data-a="o" title="Open">⛶</button>'
       +  '<button data-a="m" title="Move">📂</button>'
+      +  '<button data-a="d" title="Remove photo" aria-label="Remove photo">🗑</button>'
       +'</div>';
     card.onclick=function(e){
       var a=e.target.dataset&&e.target.dataset.a;
       if(a==='h'){gTog(p.id,e.clientX,e.clientY);e.target.textContent=gfavs.indexOf(p.id)>-1?'♥':'♡';}
       if(a==='o'){gfilt=albumKey||'all';openOv(L.indexOf(p),false);}
       if(a==='m'){openMoveModal(p);}
+      if(a==='d'){delPhoto(p).then(function(ok){if(ok)gRend()});}
     };
     S.appendChild(card);
   });
@@ -2464,7 +2740,7 @@ function gHeart(L,S){
     var x=16*Math.pow(Math.sin(t),3),y=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t));
     var im=document.createElement('img');im.className='hp';im.src=cThumb(p.publicId);im.alt=p.cap;im.title=p.cap;
     im.style.cssText='width:'+sz+'px;height:'+sz+'px;left:'+(W/2+x*k*sc-sz/2)+'px;top:'+(W*.46+y*k*sc*1.05-sz/2+(ring?0:W*.03))+'px;animation-delay:'+(i*90)+'ms';
-    im.onclick=function(){openOv(i,false)};S.appendChild(im)
+    im.onclick=function(){gfilt=p.ch;openOv(gListFiltered().findIndex(function(x){return x.id===p.id}),false)};S.appendChild(im)
   })
 }
 
@@ -2481,6 +2757,7 @@ function play(on){gplaying=on;clearInterval(gtimer);$('oplay').textContent=on?'�
 function openOv(i,pl){gidx=i;$('ov').classList.add('show');show();play(pl)}
 function closeOv(){$('ov').classList.remove('show');play(false)}
 $('on').onclick=function(){gidx++;show()};$('op').onclick=function(){gidx--;show()};$('oplay').onclick=function(){play(!gplaying)};$('ox').onclick=closeOv;
+$('odel').onclick=function(){var L=gListFiltered();if(!L.length)return;var was=gplaying;play(false);delPhoto(L[gidx]).then(function(ok){if(!ok){play(was);return;}gRend();if(!gListFiltered().length)closeOv();else{gidx=Math.min(gidx,gListFiltered().length-1);show();}});};
 $('oheart').onclick=function(e){var L=gListFiltered();gTog(L[gidx].id,e.clientX,e.clientY);show()};
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'){
@@ -3734,88 +4011,192 @@ function wsTap(el){
   }
 }
 
-// ===== Local experiments: quick nav, theme toggle, reveal-on-scroll =====
+// ===== Quick nav, two-state theme, back-to-top, reveal-on-scroll =====
 (function(){
   var qnav = document.getElementById('qnav');
   var secs = Array.prototype.slice.call(document.querySelectorAll('main > details'));
-
-  // Give every section a stable id, then build one jump-pill per section
   secs.forEach(function(d, i){
-    if(!d.id){
-      var t = (d.querySelector('summary').textContent || '').replace(/[^\w]+/g, '');
-      d.id = 'sec-' + (t.slice(0, 14) || i) + '-' + i;
-    }
+    if(!d.id){ var t=(d.querySelector('summary').textContent||'').replace(/[^\w]+/g,''); d.id='sec-'+(t.slice(0,14)||i)+'-'+i; }
     d.classList.add('rise-init');
   });
-
   var pills = secs.map(function(d){
-    var label = (d.querySelector('summary').textContent || '')
-      .replace(/[^\x20-\x7E]/g, ' ')          // drop emoji
-      .replace(/\s+/g, ' ').trim()
-      .replace(/\s*\d+$/, '').trim();
-    var pill = document.createElement('button');
-    pill.className = 'qpill';
-    pill.type = 'button';
-    pill.textContent = label;
-    pill.onclick = function(){
-      if(!d.open) d.open = true;
-      d.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      setActive(d);
-    };
-    qnav.appendChild(pill);
-    return pill;
+    var label=(d.querySelector('summary').textContent||'').replace(/[^\x20-\x7E]/g,' ').replace(/\s+/g,' ').trim().replace(/\s*\d+$/,'').trim();
+    var pill=document.createElement('button');pill.className='qpill';pill.type='button';pill.textContent=label;
+    pill.onclick=function(){if(!d.open)d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'});setActive(d);};
+    if(qnav)qnav.appendChild(pill);return pill;
   });
-
-  function setActive(d){
-    pills.forEach(function(pill, i){ pill.classList.toggle('active', secs[i] === d); });
-  }
-
-  // Active pill follows scroll position
-  window.addEventListener('scroll', function(){
-    var line = window.innerHeight * 0.35, cur = secs[0];
-    secs.forEach(function(d){
-      if(d.getBoundingClientRect().top <= line) cur = d;
-    });
-    setActive(cur);
-  }, { passive: true });
-  if(secs.length) setActive(secs[0]);
-
-  // Sections rise in as they enter the viewport (no-op with reduced motion:
-  // the CSS only animates when the OS allows motion)
+  function setActive(d){pills.forEach(function(p,i){p.classList.toggle('active',secs[i]===d);});}
+  window.addEventListener('scroll',function(){var line=window.innerHeight*.35,cur=secs[0];secs.forEach(function(d){if(d.getBoundingClientRect().top<=line)cur=d;});setActive(cur);},{passive:true});
+  if(secs.length)setActive(secs[0]);
   if('IntersectionObserver' in window){
-    var io = new IntersectionObserver(function(entries){
-      entries.forEach(function(en){
-        if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
-      });
-    }, { rootMargin: '0px 0px -8% 0px' });
-    secs.forEach(function(d){ io.observe(d); });
-  } else {
-    secs.forEach(function(d){ d.classList.add('in'); });
-  }
-
-  // Theme toggle: auto (follow OS) -> light -> dark, persisted
-  var root = document.documentElement;
-  var btn = document.getElementById('theme-btn');
+    var io=new IntersectionObserver(function(entries){entries.forEach(function(en){if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);}});},{rootMargin:'0px 0px -8% 0px'});
+    secs.forEach(function(d){io.observe(d);});
+  } else { secs.forEach(function(d){d.classList.add('in');}); }
+  var root=document.documentElement, btn=document.getElementById('theme-btn');
   function applyTheme(t){
-    if(t === 'auto') root.removeAttribute('data-theme');
-    else root.setAttribute('data-theme', t);
-    btn.textContent = t === 'dark' ? '\uD83C\uDF19' : t === 'light' ? '\u2600\uFE0F' : '\u25D0';
-    btn.title = 'Theme: ' + t + ' — tap to change';
-    sv('ui_theme', t);
+    root.setAttribute('data-theme',t);
+    btn.textContent=t==='dark'?'\uD83C\uDF19':'\u2600\uFE0F';
+    btn.title='Theme: '+t+' \u2014 tap to switch';
+    sv('ui_theme',t);
   }
-  var theme = ld('ui_theme', 'auto');
+  var theme=ld('ui_theme',null);
+  if(theme!=='light'&&theme!=='dark') theme=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
   applyTheme(theme);
-  btn.onclick = function(){
-    var next = theme === 'auto' ? 'light' : theme === 'light' ? 'dark' : 'auto';
-    theme = next; applyTheme(next);
-  };
+  btn.onclick=function(){theme=theme==='dark'?'light':'dark';applyTheme(theme);};
+  var top=document.getElementById('to-top');
+  if(top){top.onclick=function(){window.scrollTo({top:0,behavior:'smooth'});};
+    window.addEventListener('scroll',function(){top.classList.toggle('show',window.scrollY>600);},{passive:true});}
+})();
 
-  // Back-to-top
-  var top = document.getElementById('to-top');
-  top.onclick = function(){ window.scrollTo({ top: 0, behavior: 'smooth' }); };
-  window.addEventListener('scroll', function(){
-    top.classList.toggle('show', window.scrollY > 600);
-  }, { passive: true });
+// ===== Styling Studio — upload-only portrait, hosted HF try-on (no key) =====
+(function(){
+  var SPACE='https://yisol-idm-vton.hf.space';
+  var COLLAGE_N=6;
+  var portraitFile=null, portraitPath=null;
+  var LAYER_ART={
+    hair1:'<svg viewBox="0 0 100 100"><path d="M50 8C26 8 14 26 16 46c1 12 6 20 10 24L24 30C34 18 66 18 76 30L74 70c4-4 9-12 10-24C86 26 74 8 50 8z" fill="#4a2f22"/><path d="M50 14C32 14 22 27 22 42c0 13 5 20 8 24L30 34C38 24 62 24 70 34L70 66c3-4 8-11 8-24C78 27 68 14 50 14z" fill="#6b4430"/></svg>',
+    hair2:'<svg viewBox="0 0 100 100"><path d="M50 10C28 10 18 28 20 48c1 12 6 20 10 24L28 36C36 26 64 26 72 36L70 72c4-4 9-12 10-24C82 28 72 10 50 10z" fill="#221a16"/></svg>',
+    earrings:'<svg viewBox="0 0 100 100"><circle cx="24" cy="52" r="8" fill="none" stroke="#d4af37" stroke-width="4"/><circle cx="76" cy="52" r="8" fill="none" stroke="#d4af37" stroke-width="4"/></svg>',
+    necklace:'<svg viewBox="0 0 100 100"><path d="M30 20C30 44 42 56 50 56S70 44 70 20" fill="none" stroke="#d4af37" stroke-width="4"/><circle cx="50" cy="60" r="6" fill="#e63b6f"/></svg>',
+    glasses:'<svg viewBox="0 0 100 100"><rect x="18" y="42" width="26" height="18" rx="6" fill="none" stroke="#222" stroke-width="4"/><rect x="56" y="42" width="26" height="18" rx="6" fill="none" stroke="#222" stroke-width="4"/><path d="M44 50h12" stroke="#222" stroke-width="4"/></svg>',
+    hat:'<svg viewBox="0 0 100 100"><path d="M22 52C22 34 34 22 50 22S78 34 78 52z" fill="#7c3aed"/><rect x="14" y="52" width="72" height="8" rx="4" fill="#5b21b6"/></svg>'
+  };
+  var LAYERS=[], sel=-1;
+  var looks=Array.isArray(ld('f_looks',[]))?ld('f_looks',[]):[];
+  sv('f_looks',looks);
+  function say(t){var m=$('st-msg');if(m)m.textContent=t;}
+  function showBase(src){
+    var c=$('st-canvas');if(!c)return;c.style.display='block';
+    var old=c.querySelector('img.st-base');if(old)old.remove();
+    var im=document.createElement('img');im.className='st-base';
+    im.style.cssText='width:100%;height:100%;object-fit:cover;display:block';
+    im.src=src;c.insertBefore(im,c.firstChild);
+  }
+  function mkPreview(file,id){
+    var old=document.getElementById(id);if(old)old.remove();if(!file)return;
+    var img=document.createElement('img');img.id=id;
+    img.style.cssText='width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--soft)';
+    var fr=new FileReader();fr.onload=function(e){img.src=e.target.result;};fr.readAsDataURL(file);
+    var pv=$('st-previews');if(pv)pv.appendChild(img);
+  }
+  var portInp=$('st-portrait'),garmInp=$('st-garment');
+  if(portInp) portInp.onchange=function(){
+    portraitFile=this.files&&this.files[0]||null;portraitPath=null;
+    mkPreview(portraitFile,'st-prev-p');
+    if(portraitFile){var fr=new FileReader();fr.onload=function(e){showBase(e.target.result);};fr.readAsDataURL(portraitFile);}
+  };
+  if(garmInp) garmInp.onchange=function(){mkPreview(this.files&&this.files[0]||null,'st-prev-g');};
+  function setBase(pid){
+    portraitPath=pid;portraitFile=null;
+    showBase(typeof cFull==='function'?cFull(pid):pid);
+    say('Base photo set \u2014 add hand layers or run the AI pass \u2665');
+  }
+  function addLayer(k){
+    if(!portraitFile&&!portraitPath){say('Upload your photo first \u2665');return;}
+    LAYERS.push({k:k,x:40,y:12,s:1,r:0,hue:0});paintLayers();select(LAYERS.length-1);
+  }
+  function paintLayers(){
+    var canvas=$('st-canvas');if(!canvas)return;
+    Array.prototype.forEach.call(canvas.querySelectorAll('.st-layer'),function(n){n.remove()});
+    LAYERS.forEach(function(st,i){
+      var d=document.createElement('div');d.className='st-layer'+(i===sel?' sel':'');
+      d.style.cssText='position:absolute;width:'+Math.round(120*st.s)+'px;left:'+st.x+'%;top:'+st.y+'%;transform:rotate('+st.r+'deg);filter:hue-rotate('+st.hue+'deg);cursor:grab;user-select:none;-webkit-user-select:none';
+      d.innerHTML=LAYER_ART[st.k]||'';
+      d.addEventListener('pointerdown',function(e){
+        select(i);var sx=e.clientX,sy=e.clientY,ox=st.x,oy=st.y,cw=canvas.clientWidth||1;
+        try{d.setPointerCapture(e.pointerId);}catch(err){}
+        function mv(ev){st.x=Math.max(-20,Math.min(120,ox+(ev.clientX-sx)/cw*100));st.y=Math.max(-10,Math.min(110,oy+(ev.clientY-sy)/cw*100));d.style.left=st.x+'%';d.style.top=st.y+'%';}
+        function up(){d.removeEventListener('pointermove',mv);d.removeEventListener('pointerup',up);}
+        d.addEventListener('pointermove',mv);d.addEventListener('pointerup',up);
+      });
+      canvas.appendChild(d);
+    });
+  }
+  function select(i){sel=i;paintLayers();renderTools();}
+  function bump(k,a){if(sel<0)return;LAYERS[sel][k]+=a;paintLayers();}
+  function renderTools(){
+    var t=$('st-tools');if(!t)return;t.innerHTML='';if(sel<0)return;
+    var mk=function(tx,fn){var b=document.createElement('button');b.type='button';b.textContent=tx;b.onclick=fn;t.appendChild(b);};
+    mk('- smaller',function(){bump('s',-.1);}); mk('+ bigger',function(){bump('s',.1);});
+    mk('\u27F2',function(){bump('r',-10);}); mk('\u27F3',function(){bump('r',10);});
+    mk('\uD83C\uDFA8',function(){bump('hue',40);}); mk('\u2715 remove',function(){LAYERS.splice(sel,1);sel=-1;paintLayers();renderTools();});
+  }
+  var pal=$('st-pal');
+  if(pal) Object.keys(LAYER_ART).forEach(function(k){var b=document.createElement('button');b.type='button';b.textContent=k;b.onclick=function(){addLayer(k);};pal.appendChild(b);});
+  async function uploadToSpace(file,name){
+    var fd=new FormData();fd.append('files',file,name||file.name||'photo.jpg');
+    var r=await fetch(SPACE+'/upload',{method:'POST',body:fd});
+    if(!r.ok) throw new Error('upload '+r.status);
+    var j=await r.json();return j&&j[0]||null;
+  }
+  async function runTryon(pPath,gPath,seed){
+    var body={fn_index:0,data:[
+      {background:{path:pPath,meta:{_type:'gradio.FileData'}},layers:[],composite:null},
+      {path:gPath,meta:{_type:'gradio.FileData'}},
+      'outfit',true,false,20,seed
+    ]};
+    var r=await fetch(SPACE+'/api/predict',{method:'POST',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok) throw new Error('predict '+r.status);
+    var j=await r.json();if(j.error) throw new Error(j.error);
+    var out=j.data&&j.data[0];
+    return out&&(out.url||(out.path&&SPACE+'/file='+out.path))||null;
+  }
+  async function collageTryOn(){
+    if(!portraitFile&&!portraitPath){say('Upload your photo first \u2665');return [];}
+    var gf=garmInp&&garmInp.files&&garmInp.files[0];
+    if(!gf){say('Upload a garment photo too \u2665');return [];}
+    var grid=$('st-grid');if(grid)grid.innerHTML='';
+    say('Uploading\u2026');
+    try{
+      if(!portraitPath) portraitPath=await uploadToSpace(portraitFile,'portrait.jpg');
+      var gPath=await uploadToSpace(gf,'garment.jpg');
+      say('Generating '+COLLAGE_N+' options \u2665 this takes ~1 min');
+      var jobs=[];
+      for(var k=0;k<COLLAGE_N;k++) jobs.push(runTryon(portraitPath,gPath,k*7+1));
+      var urls=(await Promise.all(jobs.map(function(j){return j.catch(function(){return null;});}))).filter(Boolean);
+      if(!urls.length) throw new Error('no results');
+      if(grid){grid.innerHTML='';
+        urls.forEach(function(u){var im=document.createElement('img');im.src=u;im.alt='try-on option';im.title='Tap to open full size';im.onclick=function(){window.open(u,'_blank');};grid.appendChild(im);});}
+      say(urls.length+' options ready \u2014 tap any to open \u2665');return urls;
+    }catch(e){
+      say('AI service unavailable right now \u2014 hand layers still work, try again later \u2665');
+      return [];
+    }
+  }
+  var cb=$('st-collage');if(cb)cb.onclick=collageTryOn;
+  var ab=$('st-ai');if(ab)ab.onclick=collageTryOn;
+  var lb=$('st-layers');if(lb)lb.onclick=function(){say('Pick layers from the palette above, drag them into place \u2665');};
+  function saveLook(){
+    if(!LAYERS.length){say('Add at least one layer first \u2665');return;}
+    looks.push({name:'Look '+(looks.length+1),layers:LAYERS.map(function(l){return {k:l.k,x:l.x,y:l.y,s:l.s,r:l.r,hue:l.hue};})});
+    sv('f_looks',looks);saveData('f_looks',looks);renderLooks();
+    say('Look saved \u2665');
+  }
+  var sb=$('st-save');if(sb)sb.onclick=saveLook;
+  function renderLooks(){
+    var box=$('st-looks');if(!box)return;
+    var chip=$('n-looks');if(chip)chip.textContent=looks.length;
+    if(!looks.length){box.innerHTML='<small>No saved looks yet \u2665</small>';return;}
+    box.innerHTML='';
+    looks.forEach(function(L,i){
+      var sp=document.createElement('span');sp.className='st-look';
+      sp.textContent=L.name+' \u00b7 '+(L.layers?L.layers.length:0)+' layers';
+      var x=document.createElement('button');x.type='button';x.textContent='\u2715';
+      x.onclick=function(){if(confirm('Remove this look?')){looks.splice(i,1);sv('f_looks',looks);saveData('f_looks',looks);renderLooks();}};
+      sp.appendChild(x);box.appendChild(sp);
+    });
+  }
+  renderLooks();
+  var _origApplyST=applySnapshot;
+  applySnapshot=function(data){
+    _origApplyST(data);
+    if(data['f_looks']&&Array.isArray(data['f_looks'])){
+      var inc=JSON.stringify(data['f_looks']);
+      if(inc!==JSON.stringify(looks)){looks=data['f_looks'];sv('f_looks',looks);renderLooks();}
+    }
+  };
+  window.Studio={setBase:setBase,addLayer:addLayer,saveLook:saveLook,collageTryOn:collageTryOn,collageN:COLLAGE_N};
 })();
 
 // ===== Music player (YouTube IFrame API) =====
@@ -4185,5 +4566,14 @@ function wsTap(el){
   }, 100);
 })();
 </script>
+<script src="arcade.js"></script>
+<script src="pacman.js"></script>
+<script src="maze.js"></script>
+<script src="photo-art.js"></script>
+<script src="photo-vault.js"></script>
+<script src="photo-spot.js"></script>
+<script src="ladders.js"></script>
+<script src="game-navigation.js"></script>
+<script src="game-fullscreen.js"></script>
 </body>
 </html>

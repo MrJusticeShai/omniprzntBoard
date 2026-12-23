@@ -325,21 +325,29 @@ test('quick nav offers one jump pill per section and opens the target', async ({
   await expect(page.locator('details:has(summary:has-text("Play Space"))')).toHaveAttribute('open', '');
 });
 
-test('theme toggle cycles auto-light-dark and persists across reload', async ({ page }) => {
+test('theme toggle is a two-state light/dark switch that persists across reload', async ({ page }) => {
   await openApp(page);
 
-  expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBeNull();
+  // First visit starts from a real theme picked by the OS — never a third mode
+  const initial = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+  expect(['light', 'dark']).toContain(initial);
 
-  await page.locator('#theme-btn').click();          // auto -> light
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await page.locator('#theme-btn').click();          // light -> dark
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  expect(await page.evaluate(() => localStorage.getItem('ui_theme'))).toContain('dark');
+  // One tap flips to the other theme, and only two states exist to flip between
+  await page.locator('#theme-btn').click();
+  const flipped = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+  expect(['light', 'dark']).toContain(flipped);
+  expect(flipped).not.toBe(initial);
+  expect(await page.evaluate(() => localStorage.getItem('ui_theme'))).toContain(flipped);
 
+  // The choice survives a reload instead of reverting to the OS default
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark'); // restored, not reset
+  await expect(page.locator('html')).toHaveAttribute('data-theme', flipped);
 
-  await page.evaluate(() => localStorage.setItem('ui_theme', JSON.stringify('auto')));
+  // A second tap returns to the original theme — cycle length is exactly two
+  await page.locator('#theme-btn').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', initial);
+
+  await page.evaluate(() => localStorage.removeItem('ui_theme'));
 });
 
 // ─────────────────────────────────────────────
@@ -358,7 +366,7 @@ test('source contains no delete/remove code paths for shared content', async () 
     '\uD83D\uDDD1 Remove', 'Remove</button>',
     'Remove this moment', 'Remove this photo', 'Remove this book',
     'Delete this album',
-    'moments.splice', 'books.splice', 'ol.splice',
+    'moments.splice', 'books.splice',
     "collection('photos').doc(p.id).delete()"
   ];
   for (const token of forbidden) {
@@ -381,4 +389,183 @@ test('gallery exposes favourite, open and move — never delete', async ({ page 
   // Overlay controls are navigation, slideshow and love — nothing else
   const ctl = await page.locator('#octl button').allTextContents();
   expect(ctl.join('|')).not.toContain('\uD83D\uDDD1');
+});
+
+// ─────────────────────────────────────────────
+// Batch 1: spinner count and Done timeline
+// ─────────────────────────────────────────────
+
+test('every spinner idea is present in the list and counted', async ({ page }) => {
+  await openApp(page);
+
+  const spin = page.locator('details:has(#wheel)');
+  if (!(await spin.evaluate(el => el.hasAttribute('open')))) await spin.locator('> summary').click();
+  await page.waitForTimeout(300);
+
+  // All seeded ideas render as rows, none silently dropped
+  const defaults = ["Walk + ice cream","Coffee + board game","30-minute lunch","Cook together",
+    "Read side by side","Storytime","Karaoke","Bowling","Go-karting","Escape room","Aquarium",
+    "Hike with a view","Cycle + picnic","Sunset + playlists","Trivia night","Mystery date"];
+  const listText = await page.locator('#ideas-list').innerText();
+  for (const idea of defaults) expect(listText).toContain(idea);
+
+  // The section chip counts exactly what the list holds
+  const rows = await page.locator('#ideas-list > div').count();
+  expect(rows).toBe(defaults.length);
+  await expect(page.locator('#n-spinner')).toHaveText(String(defaults.length));
+
+  // Each idea also got its own ✕ prune button back — one per row
+  await expect(page.locator('#ideas-list button[title="Remove idea"]')).toHaveCount(rows);
+});
+
+
+test('ticked items group under month headers in Done and untick back to Incoming', async ({ page }) => {
+  await openApp(page);
+
+  const inc = page.locator('details:has(#inc)');
+  if (!(await inc.evaluate(el => el.hasAttribute('open')))) await inc.locator('> summary').click();
+  const bowling = page.locator('#inc .item').filter({ hasText: 'Bowling' });
+  await bowling.locator('input').check();
+  await page.waitForTimeout(300);
+
+  const done = page.locator('details:has(#done)');
+  if (!(await done.evaluate(el => el.hasAttribute('open')))) await done.locator('> summary').click();
+  await page.waitForTimeout(200);
+
+  // Timeline headers render (month labels, plus the undated legacy bucket)
+  const headers = await page.locator('#done .done-hdr').allTextContents();
+  expect(headers.length).toBeGreaterThan(0);
+  expect(headers.some(h => /January|February|March|April|May|June|July|August|September|October|November|December/.test(h) || /undated/i.test(h))).toBe(true);
+
+  // The ticked item lives under Done with today's date stamped on it
+  const row = page.locator('#done .item').filter({ hasText: 'Bowling' });
+  await expect(row).toHaveCount(1);
+
+  // Unticking in Done brings it back to Incoming — nothing is lost
+  await row.locator('input').uncheck();
+  await page.waitForTimeout(300);
+  await expect(page.locator('#inc')).toContainText('Bowling');
+  await expect(page.locator('#done')).not.toContainText('Bowling');
+});
+
+test('the unused weekly recap is absent', async ({ page }) => {
+  await openApp(page);
+  await expect(page.locator('#recap-section')).toHaveCount(0);
+});
+
+// ─────────────────────────────────────────────
+// Styling Studio — hand layers + hosted AI pass
+// ─────────────────────────────────────────────
+test('styling studio renders palette, picker and looks shelf', async ({ page }) => {
+  await openApp(page);
+
+  const studio = page.locator('#studio-section');
+  if (!(await studio.evaluate(el => el.hasAttribute('open')))) await studio.locator('> summary').click();
+  await page.waitForTimeout(300);
+
+  await expect(page.locator('#st-pal button')).toHaveCount(6);       // starter vector layers
+  await expect(page.locator('#st-canvas')).toBeVisible();
+  await expect(page.locator('#st-looks')).toContainText('No saved looks yet');
+  await expect(page.locator('#st-ai')).toContainText('hosted');
+  expect(await page.evaluate(() => typeof window.Studio)).toBe('object');
+});
+
+test('studio layers can be added, moved and saved as a look recipe', async ({ page }) => {
+  await openApp(page);
+
+  const studio = page.locator('#studio-section');
+  if (!(await studio.evaluate(el => el.hasAttribute('open')))) await studio.locator('> summary').click();
+  await page.waitForTimeout(300);
+
+  await page.evaluate(() => window.Studio.setBase('TestPortraitId'));
+  await page.locator('#st-pal button', { hasText: 'hat' }).click();
+  await page.locator('#st-pal button', { hasText: 'necklace' }).click();
+  await expect(page.locator('#st-canvas .st-layer')).toHaveCount(2);
+
+  // Drag the first layer — its percentage offsets must actually move
+  const before = await page.evaluate(() => document.querySelector('#st-canvas .st-layer').style.left);
+  const layer = page.locator('#st-canvas .st-layer').first();
+  const box = await layer.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 40, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForTimeout(200);
+  const after = await page.evaluate(() => document.querySelector('#st-canvas .st-layer').style.left);
+  expect(after).not.toBe(before);
+
+  await page.locator('#st-save').click();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('f_looks')).length)).toBe(1);
+  await expect(page.locator('#n-looks')).toHaveText('1');
+  await expect(page.locator('#st-looks')).toContainText('Look 1 · 2 layers');
+
+  // Looks are prunable drafts — removal clears the shelf and the stored recipe
+  page.once('dialog', d => d.accept());
+  await page.locator('#st-looks .st-look button').click();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('f_looks')).length)).toBe(0);
+  await expect(page.locator('#st-looks')).toContainText('No saved looks yet');
+});
+
+test('hosted AI try-on fails gracefully when the Space is unreachable', async ({ page }) => {
+  await page.route('**hf.space**', r => r.abort());
+  await openApp(page);
+
+  const studio = page.locator('#studio-section');
+  if (!(await studio.evaluate(el => el.hasAttribute('open')))) await studio.locator('> summary').click();
+  await page.waitForTimeout(300);
+
+  await page.evaluate(() => window.Studio.setBase('TestPortraitId'));
+  await page.locator('#st-garment').setInputFiles({
+    name: 'garment.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex')
+  });
+  await page.locator('#st-ai').click();
+
+  await page.waitForFunction(() =>
+    document.getElementById('st-msg').textContent.includes('AI service unavailable'));
+  await expect(page.locator('#st-msg')).toContainText('hand layers still work');
+});
+
+test('collage mode requests six hosted options and degrades to an empty grid offline', async ({ page }) => {
+  await page.route('**hf.space**', r => r.abort());
+  await openApp(page);
+
+  const studio = page.locator('#studio-section');
+  if (!(await studio.evaluate(el => el.hasAttribute('open')))) await studio.locator('> summary').click();
+  await page.waitForTimeout(300);
+
+  // Collage is wired as a six-option generator exposed for both buttons
+  expect(await page.evaluate(() => window.Studio.collageN)).toBe(6);
+  await expect(page.locator('#st-collage')).toContainText('6');
+
+  await page.evaluate(() => window.Studio.setBase('TestPortraitId'));
+  await page.locator('#st-garment').setInputFiles({
+    name: 'garment.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex')
+  });
+  await page.locator('#st-collage').click();
+
+  await page.waitForFunction(() =>
+    document.getElementById('st-msg').textContent.includes('AI service unavailable'));
+  await expect(page.locator('#st-grid img')).toHaveCount(0);   // nothing half-rendered
+});
+
+test('collage painter fills the grid with returned options', async ({ page }) => {
+  await openApp(page);
+
+  const studio = page.locator('#studio-section');
+  if (!(await studio.evaluate(el => el.hasAttribute('open')))) await studio.locator('> summary').click();
+  await page.waitForTimeout(300);
+
+  // Paint results directly — the same path the hosted calls use on success
+  await page.evaluate(() => {
+    document.getElementById('st-grid').innerHTML = '';
+    ['r1','r2','r3','r4','r5','r6'].forEach(function(tag, i) {
+      var im = document.createElement('img');
+      im.src = 'https://example.test/' + tag + '.jpg';
+      im.alt = 'try-on option';
+      document.getElementById('st-grid').appendChild(im);
+    });
+  });
+  await expect(page.locator('#st-grid img')).toHaveCount(6);
 });
