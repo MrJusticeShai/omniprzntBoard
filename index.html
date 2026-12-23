@@ -299,7 +299,7 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 .hero h1{margin:10px 0 6px;font-size:2.3rem;letter-spacing:.02em;color:var(--ink)}
 .hero-title-text{background:linear-gradient(120deg,var(--accent),#ff8fab 60%,var(--accent));-webkit-background-clip:text;background-clip:text;color:var(--accent);-webkit-text-fill-color:transparent}
 .hero h1 .beat{color:#ffc928;-webkit-text-fill-color:initial;filter:drop-shadow(0 2px 5px #e9a90055);margin-left:.08em}
-.hero .sub{margin:0 0 6px;letter-spacing:.14em;text-transform:uppercase;font-style:normal;font-size:.78rem}
+.hero .sub{margin:0 0 6px;letter-spacing:normal;text-transform:none;font-style:normal;font-size:.78rem}
 .hero::after{content:"· ♥ ·";display:block;color:var(--accent);opacity:.6;font-size:.9rem;margin-top:8px}
 .ghost-btn{background:none;border:1px solid var(--soft);color:var(--mute);padding:6px 14px;border-radius:999px;font-size:.85rem;cursor:pointer}
 .ghost-btn:hover{color:var(--accent);border-color:var(--accent);transform:none}
@@ -428,24 +428,6 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 #to-top{position:fixed;right:14px;bottom:52px;z-index:20;width:38px;height:38px;border-radius:50%;padding:0;font-size:1rem;background:var(--card);border:1px solid var(--soft);color:var(--accent);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s}
 #to-top.show{opacity:1;pointer-events:auto}
 @media(prefers-reduced-motion:no-preference){details.rise-init{opacity:0;transform:translateY(14px)}details.rise-init.in{opacity:1;transform:none;transition:opacity .5s ease,transform .5s ease}}
-
-/* ===== Styling Studio ===== */
-.st-wrap{display:flex;flex-direction:column;gap:10px}
-.st-canvas{position:relative;width:100%;max-width:340px;aspect-ratio:4/5;margin:0 auto;background:var(--bg);border:1px solid var(--soft);border-radius:14px;overflow:hidden;touch-action:none}
-.st-canvas img.st-base{width:100%;height:100%;object-fit:cover;display:block}
-.st-layer{position:absolute}
-.st-layer.sel{outline:2px dashed var(--accent);outline-offset:2px}
-.st-layer svg{width:100%;height:auto;display:block;pointer-events:none}
-.st-pal{display:flex;gap:6px;flex-wrap:wrap}
-.st-tools{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:4px}
-.st-tools button{font:inherit;font-size:.75rem;padding:5px 12px}
-.st-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.st-look{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--soft);border-radius:999px;padding:4px 10px;margin:3px;font-size:.78rem}
-.st-look button{font:inherit;font-size:.7rem;padding:3px 8px;background:none;color:var(--mute);border:1px solid var(--soft);border-radius:999px;cursor:pointer}
-.st-msg{font-size:.8rem;color:var(--mute);text-align:center;min-height:1.4em}
-.st-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
-.st-grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--soft);cursor:pointer}
-.st-grid img:hover{transform:scale(1.04)}
 
 </style>
 
@@ -848,28 +830,6 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 </div></details>
 
 
-</div></details>
-<details id="studio-section"><summary>💇 Styling Studio <span class="chip" id="n-looks"></span></summary><div class="body">
-<small>Upload your photo and a garment photo, then tap "Collage of 6". Photos are sent to a free hosted Hugging Face Space for the AI try-on — no account or key needed. Hand layers always work offline.</small>
-<div class="st-wrap">
-  <div class="st-row" style="flex-wrap:wrap;gap:12px">
-    <label style="font-size:.85rem;font-weight:600;color:var(--ink)">Your photo<input type="file" id="st-portrait" accept="image/*" style="display:block;margin-top:4px"></label>
-    <label style="font-size:.85rem;font-weight:600;color:var(--ink)">Garment photo<input type="file" id="st-garment" accept="image/*" style="display:block;margin-top:4px"></label>
-  </div>
-  <div id="st-previews" style="display:flex;gap:10px;margin-top:8px"></div>
-  <div class="st-canvas" id="st-canvas"></div>
-  <div class="st-pal" id="st-pal" style="margin-top:8px"></div>
-  <div class="st-tools" id="st-tools"></div>
-  <div class="st-row" style="margin-top:10px">
-    <button id="st-collage" type="button">🪄 Collage of 6 ♥</button>
-    <button id="st-ai" type="button" class="ps-sec">✨ AI try-on (hosted) ♥</button>
-    <button id="st-save" type="button" class="ps-sec">💾 Save look ♥</button>
-    <button id="st-layers" type="button" class="ps-sec">✏ Layer it myself</button>
-  </div>
-  <div class="st-msg" id="st-msg"></div>
-  <div class="st-grid" id="st-grid"></div>
-  <div style="margin-top:12px"><div id="st-looks"></div></div>
-</div>
 </div></details>
 
 </main>
@@ -4056,157 +4016,6 @@ function wsTap(el){
   var top=document.getElementById('to-top');
   if(top){top.onclick=function(){window.scrollTo({top:0,behavior:'smooth'});};
     window.addEventListener('scroll',function(){top.classList.toggle('show',window.scrollY>600);},{passive:true});}
-})();
-
-// ===== Styling Studio — upload-only portrait, hosted HF try-on (no key) =====
-(function(){
-  var SPACE='https://yisol-idm-vton.hf.space';
-  var COLLAGE_N=6;
-  var portraitFile=null, portraitPath=null;
-  var LAYER_ART={
-    hair1:'<svg viewBox="0 0 100 100"><path d="M50 8C26 8 14 26 16 46c1 12 6 20 10 24L24 30C34 18 66 18 76 30L74 70c4-4 9-12 10-24C86 26 74 8 50 8z" fill="#4a2f22"/><path d="M50 14C32 14 22 27 22 42c0 13 5 20 8 24L30 34C38 24 62 24 70 34L70 66c3-4 8-11 8-24C78 27 68 14 50 14z" fill="#6b4430"/></svg>',
-    hair2:'<svg viewBox="0 0 100 100"><path d="M50 10C28 10 18 28 20 48c1 12 6 20 10 24L28 36C36 26 64 26 72 36L70 72c4-4 9-12 10-24C82 28 72 10 50 10z" fill="#221a16"/></svg>',
-    earrings:'<svg viewBox="0 0 100 100"><circle cx="24" cy="52" r="8" fill="none" stroke="#d4af37" stroke-width="4"/><circle cx="76" cy="52" r="8" fill="none" stroke="#d4af37" stroke-width="4"/></svg>',
-    necklace:'<svg viewBox="0 0 100 100"><path d="M30 20C30 44 42 56 50 56S70 44 70 20" fill="none" stroke="#d4af37" stroke-width="4"/><circle cx="50" cy="60" r="6" fill="#e63b6f"/></svg>',
-    glasses:'<svg viewBox="0 0 100 100"><rect x="18" y="42" width="26" height="18" rx="6" fill="none" stroke="#222" stroke-width="4"/><rect x="56" y="42" width="26" height="18" rx="6" fill="none" stroke="#222" stroke-width="4"/><path d="M44 50h12" stroke="#222" stroke-width="4"/></svg>',
-    hat:'<svg viewBox="0 0 100 100"><path d="M22 52C22 34 34 22 50 22S78 34 78 52z" fill="#7c3aed"/><rect x="14" y="52" width="72" height="8" rx="4" fill="#5b21b6"/></svg>'
-  };
-  var LAYERS=[], sel=-1;
-  var looks=Array.isArray(ld('f_looks',[]))?ld('f_looks',[]):[];
-  sv('f_looks',looks);
-  function say(t){var m=$('st-msg');if(m)m.textContent=t;}
-  function showBase(src){
-    var c=$('st-canvas');if(!c)return;c.style.display='block';
-    var old=c.querySelector('img.st-base');if(old)old.remove();
-    var im=document.createElement('img');im.className='st-base';
-    im.style.cssText='width:100%;height:100%;object-fit:cover;display:block';
-    im.src=src;c.insertBefore(im,c.firstChild);
-  }
-  function mkPreview(file,id){
-    var old=document.getElementById(id);if(old)old.remove();if(!file)return;
-    var img=document.createElement('img');img.id=id;
-    img.style.cssText='width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--soft)';
-    var fr=new FileReader();fr.onload=function(e){img.src=e.target.result;};fr.readAsDataURL(file);
-    var pv=$('st-previews');if(pv)pv.appendChild(img);
-  }
-  var portInp=$('st-portrait'),garmInp=$('st-garment');
-  if(portInp) portInp.onchange=function(){
-    portraitFile=this.files&&this.files[0]||null;portraitPath=null;
-    mkPreview(portraitFile,'st-prev-p');
-    if(portraitFile){var fr=new FileReader();fr.onload=function(e){showBase(e.target.result);};fr.readAsDataURL(portraitFile);}
-  };
-  if(garmInp) garmInp.onchange=function(){mkPreview(this.files&&this.files[0]||null,'st-prev-g');};
-  function setBase(pid){
-    portraitPath=pid;portraitFile=null;
-    showBase(typeof cFull==='function'?cFull(pid):pid);
-    say('Base photo set \u2014 add hand layers or run the AI pass \u2665');
-  }
-  function addLayer(k){
-    if(!portraitFile&&!portraitPath){say('Upload your photo first \u2665');return;}
-    LAYERS.push({k:k,x:40,y:12,s:1,r:0,hue:0});paintLayers();select(LAYERS.length-1);
-  }
-  function paintLayers(){
-    var canvas=$('st-canvas');if(!canvas)return;
-    Array.prototype.forEach.call(canvas.querySelectorAll('.st-layer'),function(n){n.remove()});
-    LAYERS.forEach(function(st,i){
-      var d=document.createElement('div');d.className='st-layer'+(i===sel?' sel':'');
-      d.style.cssText='position:absolute;width:'+Math.round(120*st.s)+'px;left:'+st.x+'%;top:'+st.y+'%;transform:rotate('+st.r+'deg);filter:hue-rotate('+st.hue+'deg);cursor:grab;user-select:none;-webkit-user-select:none';
-      d.innerHTML=LAYER_ART[st.k]||'';
-      d.addEventListener('pointerdown',function(e){
-        select(i);var sx=e.clientX,sy=e.clientY,ox=st.x,oy=st.y,cw=canvas.clientWidth||1;
-        try{d.setPointerCapture(e.pointerId);}catch(err){}
-        function mv(ev){st.x=Math.max(-20,Math.min(120,ox+(ev.clientX-sx)/cw*100));st.y=Math.max(-10,Math.min(110,oy+(ev.clientY-sy)/cw*100));d.style.left=st.x+'%';d.style.top=st.y+'%';}
-        function up(){d.removeEventListener('pointermove',mv);d.removeEventListener('pointerup',up);}
-        d.addEventListener('pointermove',mv);d.addEventListener('pointerup',up);
-      });
-      canvas.appendChild(d);
-    });
-  }
-  function select(i){sel=i;paintLayers();renderTools();}
-  function bump(k,a){if(sel<0)return;LAYERS[sel][k]+=a;paintLayers();}
-  function renderTools(){
-    var t=$('st-tools');if(!t)return;t.innerHTML='';if(sel<0)return;
-    var mk=function(tx,fn){var b=document.createElement('button');b.type='button';b.textContent=tx;b.onclick=fn;t.appendChild(b);};
-    mk('- smaller',function(){bump('s',-.1);}); mk('+ bigger',function(){bump('s',.1);});
-    mk('\u27F2',function(){bump('r',-10);}); mk('\u27F3',function(){bump('r',10);});
-    mk('\uD83C\uDFA8',function(){bump('hue',40);}); mk('\u2715 remove',function(){LAYERS.splice(sel,1);sel=-1;paintLayers();renderTools();});
-  }
-  var pal=$('st-pal');
-  if(pal) Object.keys(LAYER_ART).forEach(function(k){var b=document.createElement('button');b.type='button';b.textContent=k;b.onclick=function(){addLayer(k);};pal.appendChild(b);});
-  async function uploadToSpace(file,name){
-    var fd=new FormData();fd.append('files',file,name||file.name||'photo.jpg');
-    var r=await fetch(SPACE+'/upload',{method:'POST',body:fd});
-    if(!r.ok) throw new Error('upload '+r.status);
-    var j=await r.json();return j&&j[0]||null;
-  }
-  async function runTryon(pPath,gPath,seed){
-    var body={fn_index:0,data:[
-      {background:{path:pPath,meta:{_type:'gradio.FileData'}},layers:[],composite:null},
-      {path:gPath,meta:{_type:'gradio.FileData'}},
-      'outfit',true,false,20,seed
-    ]};
-    var r=await fetch(SPACE+'/api/predict',{method:'POST',
-      headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    if(!r.ok) throw new Error('predict '+r.status);
-    var j=await r.json();if(j.error) throw new Error(j.error);
-    var out=j.data&&j.data[0];
-    return out&&(out.url||(out.path&&SPACE+'/file='+out.path))||null;
-  }
-  async function collageTryOn(){
-    if(!portraitFile&&!portraitPath){say('Upload your photo first \u2665');return [];}
-    var gf=garmInp&&garmInp.files&&garmInp.files[0];
-    if(!gf){say('Upload a garment photo too \u2665');return [];}
-    var grid=$('st-grid');if(grid)grid.innerHTML='';
-    say('Uploading\u2026');
-    try{
-      if(!portraitPath) portraitPath=await uploadToSpace(portraitFile,'portrait.jpg');
-      var gPath=await uploadToSpace(gf,'garment.jpg');
-      say('Generating '+COLLAGE_N+' options \u2665 this takes ~1 min');
-      var jobs=[];
-      for(var k=0;k<COLLAGE_N;k++) jobs.push(runTryon(portraitPath,gPath,k*7+1));
-      var urls=(await Promise.all(jobs.map(function(j){return j.catch(function(){return null;});}))).filter(Boolean);
-      if(!urls.length) throw new Error('no results');
-      if(grid){grid.innerHTML='';
-        urls.forEach(function(u){var im=document.createElement('img');im.src=u;im.alt='try-on option';im.title='Tap to open full size';im.onclick=function(){window.open(u,'_blank');};grid.appendChild(im);});}
-      say(urls.length+' options ready \u2014 tap any to open \u2665');return urls;
-    }catch(e){
-      say('AI service unavailable right now \u2014 hand layers still work, try again later \u2665');
-      return [];
-    }
-  }
-  var cb=$('st-collage');if(cb)cb.onclick=collageTryOn;
-  var ab=$('st-ai');if(ab)ab.onclick=collageTryOn;
-  var lb=$('st-layers');if(lb)lb.onclick=function(){say('Pick layers from the palette above, drag them into place \u2665');};
-  function saveLook(){
-    if(!LAYERS.length){say('Add at least one layer first \u2665');return;}
-    looks.push({name:'Look '+(looks.length+1),layers:LAYERS.map(function(l){return {k:l.k,x:l.x,y:l.y,s:l.s,r:l.r,hue:l.hue};})});
-    sv('f_looks',looks);saveData('f_looks',looks);renderLooks();
-    say('Look saved \u2665');
-  }
-  var sb=$('st-save');if(sb)sb.onclick=saveLook;
-  function renderLooks(){
-    var box=$('st-looks');if(!box)return;
-    var chip=$('n-looks');if(chip)chip.textContent=looks.length;
-    if(!looks.length){box.innerHTML='<small>No saved looks yet \u2665</small>';return;}
-    box.innerHTML='';
-    looks.forEach(function(L,i){
-      var sp=document.createElement('span');sp.className='st-look';
-      sp.textContent=L.name+' \u00b7 '+(L.layers?L.layers.length:0)+' layers';
-      var x=document.createElement('button');x.type='button';x.textContent='\u2715';
-      x.onclick=function(){if(confirm('Remove this look?')){looks.splice(i,1);sv('f_looks',looks);saveData('f_looks',looks);renderLooks();}};
-      sp.appendChild(x);box.appendChild(sp);
-    });
-  }
-  renderLooks();
-  var _origApplyST=applySnapshot;
-  applySnapshot=function(data){
-    _origApplyST(data);
-    if(data['f_looks']&&Array.isArray(data['f_looks'])){
-      var inc=JSON.stringify(data['f_looks']);
-      if(inc!==JSON.stringify(looks)){looks=data['f_looks'];sv('f_looks',looks);renderLooks();}
-    }
-  };
-  window.Studio={setBase:setBase,addLayer:addLayer,saveLook:saveLook,collageTryOn:collageTryOn,collageN:COLLAGE_N};
 })();
 
 // ===== Music player (YouTube IFrame API) =====
