@@ -2,7 +2,7 @@
   "name": "omniprzntboard",
   "version": "1.0.0",
   "scripts": {
-    "start": "python3 -m http.server 3000 --bind 127.0.0.1",
+    "start": "node spot-ai-server.js",
     "test": "playwright test"
   },
   "devDependencies": {

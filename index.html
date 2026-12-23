@@ -330,6 +330,9 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 .game-section > .body{animation:none}
 .game-section > summary{touch-action:manipulation;min-height:48px}
 .game-section button:hover,.game-screen button:hover{transform:none}
+.game-audio-controls{display:flex;gap:8px;margin:8px 0 12px}
+.game-audio-controls button{font-size:.82rem;padding:7px 12px}
+.game-audio-controls button[aria-pressed="false"],.game-screen-actions button[aria-pressed="false"]{background:var(--mute)}
 .game-wrap{display:flex;justify-content:center;margin:8px 0}
 .game-wrap canvas{border:2px solid var(--soft);border-radius:8px;background:#111;display:block;max-width:100%;touch-action:none}
 .game-info{text-align:center;font-size:.88rem;color:var(--mute);margin:4px 0}
@@ -589,6 +592,7 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 </div></details>
 
 <details><summary>🎮 Play Space</summary><div class="body">
+<div id="game-audio-controls" class="game-audio-controls" aria-label="Game audio"></div>
 
 <details class="game-section" id="board-card-games"><summary>🃏 Board &amp; Card Games</summary><div class="body">
 <details class="game-section" id="game-ladders"><summary>🐍 Snakes and Ladders</summary><div class="body">
@@ -783,30 +787,20 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
   <div class="spot-tools">
     <label>Gallery photo <select id="spot-photo"></select></label>
     <label>Local photo <input id="spot-file" type="file" accept="image/*"></label>
-    <label>Differences <select id="spot-difficulty"><option>3</option><option selected>5</option><option>7</option></select></label>
+    <label>Differences <select id="spot-difficulty"><option selected>6</option><option>7</option><option>8</option></select></label>
   </div>
   </details>
   <div class="spot-boards">
     <div><div class="spot-label">Picture A</div><canvas id="spot-a" class="spot-board" width="600" height="450" tabindex="0" aria-label="Picture A"></canvas></div>
     <div><div class="spot-label">Picture B</div><canvas id="spot-b" class="spot-board" width="600" height="450" tabindex="0" aria-label="Picture B"></canvas></div>
   </div>
-  <div class="game-info" aria-live="polite">Found <b id="spot-score">0</b> / <b id="spot-total">5</b> · <span id="spot-msg">Choose a photo to begin.</span></div>
+  <div class="game-info" aria-live="polite">Found <b id="spot-score">0</b> / <b id="spot-total">6</b> · <span id="spot-msg">Choose a photo to begin.</span></div>
   <div class="game-btns"><button id="spot-new" type="button">↻ New round</button><button id="spot-hint" type="button" class="ps-sec">💡 Hint</button></div>
   <div id="spot-reward" hidden><h3>💛 The original</h3><img id="spot-original" alt="Untouched original photo"></div>
-  <details class="spot-editor"><summary>🎨 Set up photo edits</summary><div class="body">
-    <p class="game-hint">Trace a real object, finish the outline, then tap an empty place to copy it. Repeat for more objects. You can also outline a shirt or person for photo-based edits.</p>
-    <div class="spot-tools">
-      <label>Mark <select id="vault-tool"><option value="object">Object to copy</option><option value="person">Person outline</option><option value="shirt">Shirt outline</option></select></label>
-      <label>Backdrop photo <select id="vault-backdrop"><option value="">Choose a backdrop photo</option></select></label>
-    </div>
-    <canvas id="vault-map" class="spot-board" width="600" height="450" aria-label="Mark photo regions"></canvas>
-    <div class="game-btns"><button id="vault-finish" type="button">Finish outline</button><button id="vault-clear" class="ps-sec" type="button">Undo mark</button><button id="vault-save" type="button">Save setup</button></div>
-    <p id="vault-setup-msg" class="game-hint" aria-live="polite"></p>
-  </div></details>
   <details class="spot-editor"><summary>🗃 Photo Vault</summary><div class="body">
-    <p class="game-hint">Generate playable variations using pixels from your photos and save them on this device. Mark objects for more precise copies.</p>
+    <p class="game-hint">Generate 6–8 AI-edited differences per round. The selected photos are sent to OpenAI when you generate. Requires the local AI server and an API key. Each round uses paid API calls.</p>
     <div class="spot-tools">
-      <label>Rounds per photo <select id="vault-count"><option>12</option><option selected>24</option><option>48</option></select></label>
+      <label>Rounds per photo <select id="vault-count"><option selected>12</option><option>24</option><option>48</option></select></label>
       <label><input id="vault-all" type="checkbox"> All gallery photos</label>
     </div>
     <div class="game-btns"><button id="vault-build" type="button">✨ Generate vault</button><button id="vault-stop" class="ps-sec" type="button">Stop</button></div>
@@ -1146,6 +1140,22 @@ var nd=fillDone(document.getElementById('done'));
 document.getElementById('ninc').textContent=ni;document.getElementById('ndone').textContent=nd;
 document.getElementById('pbar').style.width=(100*nd/ol.length)+'%'}
 renderAll();
+
+// Keep the Incoming form connected to the same list used by Done.
+(function(){
+  var input=document.getElementById('newi'),type=document.getElementById('newt');
+  ['Date','Adventure','Trip','Milestone','To-do'].forEach(function(label){
+    type.add(new Option(label,label));
+  });
+  function addIncoming(){
+    var title=input.value.trim();
+    if(!title){input.focus();return;}
+    ol.push([title,type.value,0,'']);
+    sv('ol2',ol);saveData('ol2',ol);input.value='';renderAll();
+  }
+  document.getElementById('addi').onclick=addIncoming;
+  input.addEventListener('keydown',function(e){if(e.key==='Enter')addIncoming();});
+})();
 
 // spinner
 var ideas=ld('ideas',null)||["Walk + ice cream","Coffee + board game","30-minute lunch","Cook together","Read side by side","Storytime","Karaoke","Bowling","Go-karting","Escape room","Aquarium","Hike with a view","Cycle + picnic","Sunset + playlists","Trivia night","Mystery date"];
@@ -4571,9 +4581,11 @@ function wsTap(el){
 <script src="maze.js"></script>
 <script src="photo-art.js"></script>
 <script src="photo-vault.js"></script>
+<script src="photo-ai.js"></script>
 <script src="photo-spot.js"></script>
 <script src="ladders.js"></script>
 <script src="game-navigation.js"></script>
+<script src="game-audio.js"></script>
 <script src="game-fullscreen.js"></script>
 </body>
 </html>

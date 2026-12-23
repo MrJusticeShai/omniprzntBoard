@@ -128,7 +128,7 @@
         endArcade('Game over');return;
       }
       body.unshift(head);
-      if(eats){points++;score('snake-score',points);bestSnake(points);food=foodPlace();if(!food)endArcade('You win!');}
+      if(eats){points++;window.GameAudio?.cue('eat');score('snake-score',points);bestSnake(points);food=foodPlace();if(!food)endArcade('You win!');}
       else body.pop();
     }
     startArcade('snake',step,input,draw,125);
@@ -170,6 +170,7 @@
         if(board[y].every(Boolean)){board.splice(y,1);board.unshift(Array(W).fill(null));cleared++;y++;}
       }
       lines+=cleared;points+=[0,100,300,500,800][cleared]||0;
+      if(cleared)window.GameAudio?.cue('power');
       score('tetris-score',points);score('tetris-lines',lines);spawn();
     }
     function input(d){

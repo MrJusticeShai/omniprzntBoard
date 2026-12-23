@@ -425,7 +425,7 @@ test('ticked items group under month headers in Done and untick back to Incoming
   const inc = page.locator('details:has(#inc)');
   if (!(await inc.evaluate(el => el.hasAttribute('open')))) await inc.locator('> summary').click();
   const bowling = page.locator('#inc .item').filter({ hasText: 'Bowling' });
-  await bowling.locator('input').check();
+  await bowling.locator('input').click();
   await page.waitForTimeout(300);
 
   const done = page.locator('details:has(#done)');
@@ -442,7 +442,7 @@ test('ticked items group under month headers in Done and untick back to Incoming
   await expect(row).toHaveCount(1);
 
   // Unticking in Done brings it back to Incoming — nothing is lost
-  await row.locator('input').uncheck();
+  await row.locator('input').click();
   await page.waitForTimeout(300);
   await expect(page.locator('#inc')).toContainText('Bowling');
   await expect(page.locator('#done')).not.toContainText('Bowling');

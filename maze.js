@@ -39,6 +39,7 @@
   }
   function die(){
     if(phase)return;
+    window.GameAudio?.cue('hit');
     attempts++;el('bounce-lives').textContent=attempts;phase='dead';phaseTicks=42;
     el('bounce-msg').textContent='Try again';
   }
@@ -89,12 +90,12 @@
       }
       if(p.type==='m'&&Math.hypot(ball.x-sawX(p),ball.y-(p.y-12))<R+10)die();
     });
-    stars.forEach(s=>{if(!s.taken&&Math.hypot(ball.x-s.x,ball.y-s.y)<19){s.taken=true;collected++;
+    stars.forEach(s=>{if(!s.taken&&Math.hypot(ball.x-s.x,ball.y-s.y)<19){s.taken=true;collected++;window.GameAudio?.cue('eat');
       el('bounce-msg').textContent='Stars '+collected+'/'+stars.length;}});
     if(ball.y>cv.height+55)die();
     const last=world[world.length-1];
     if(!phase&&Math.abs(ball.x-(last.x+last.w-27))<20&&Math.abs(ball.y-(last.y-22))<34){
-      phase='clear';phaseTicks=65;
+      phase='clear';phaseTicks=65;window.GameAudio?.cue('win');
       unlocked=Math.max(unlocked,Math.min(levels.length,current+1));
       sv('bounce_unlocked',unlocked);options();
       el('bounce-msg').textContent='Level clear!';

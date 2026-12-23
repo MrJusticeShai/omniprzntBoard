@@ -78,6 +78,7 @@
     const s={screen,exit,root,options,arcade,pause,places:[],focus:button,closing:false,result:null};session=s;
     document.body.appendChild(screen);
     move(root,content,s.places);root.classList.add('game-screen-root');
+    window.GameAudio?.mount(actions);
     if(arcade){
       screen.classList.add('arcade-screen');
       if(window.arcadeEngine.getActive()?.name!==arcade[0])window[arcade[1]]();
@@ -97,6 +98,7 @@
       }
     }
     if(root.tagName==='DETAILS')root.open=true;
+    window.GameAudio?.refresh();
     if(root.classList.contains('jigsaw-game')){
       ['pzl-picker','pzl-ov'].forEach(id=>{const node=document.getElementById(id);if(node)move(node,screen,s.places);});
     }

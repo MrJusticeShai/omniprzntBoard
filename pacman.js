@@ -5,6 +5,16 @@
   const controls={right:dirs[0],left:dirs[1],down:dirs[2],up:dirs[3]};
   const colors=['#ff7193','#6de0e6','#ffae68','#bda0ff'];
   const themes=[['#324db8','#789bff'],['#7d3cba','#d696ff'],['#087b78','#71e0c4'],['#a74a36','#ffac77']];
+  const spawnPoints=[[3,1],[11,1],[1,11],[13,11]];
+  const same=(a,b)=>a.x===b.x&&a.y===b.y;
+  function collides(oldPlayer,newPlayer,oldGhost,newGhost){
+    // Test the moving sprites along their paths, including swaps and corner crossings.
+    const x=oldPlayer.x-oldGhost.x,y=oldPlayer.y-oldGhost.y;
+    const vx=newPlayer.x-oldPlayer.x-newGhost.x+oldGhost.x;
+    const vy=newPlayer.y-oldPlayer.y-newGhost.y+oldGhost.y;
+    const v2=vx*vx+vy*vy,t=v2?Math.max(0,Math.min(1,-(x*vx+y*vy)/v2)):0;
+    return Math.hypot(x+t*vx,y+t*vy)<.74;
+  }
   let animation=0;
   function makeMap(level){
     let seed=(level*982451653)>>>0;
@@ -27,18 +37,19 @@
   }
   window.pacmanStart=function(){
     let level=1,lives=3,points=0,grid,dots,petals,player,ghosts,wanted,dir,power=0,chain=0,tick=0;
-    let phase='',phaseTicks=0,grace=0,frame=0,previousPlayer,previousGhosts=[],lastStep=0;
+    let phase='',phaseTicks=0,frame=0,previousPlayer,previousGhosts=[],lastStep=0;
     const speed=()=>Math.max(125,240-(level-1)*12);
     const key=(x,y)=>x+','+y;
     const open=(x,y)=>y>=0&&y<N&&x>=0&&x<N&&grid[y][x]===0;
     const can=(p,d)=>d&&open(p.x+d[0],p.y+d[1]);
-    const same=(a,b)=>a.x===b.x&&a.y===b.y;
     function resetActors(){
       player={x:7,y:7};dir=controls.right;wanted=dir;
-      const homes=[[7,5],[5,7],[9,7],[7,9]];
-      ghosts=homes.slice(0,Math.min(4,level+1)).map(([x,y],i)=>({x,y,home:{x,y},dir:dirs[i],wait:0,color:colors[i]}));
+      if(!can(player,dir))dir=wanted=dirs.find(d=>can(player,d))||dir;
+      ghosts=spawnPoints.slice(0,Math.min(4,level+1)).map(([x,y],i)=>({
+        x,y,home:{x,y},dir:dirs[i],wait:0,release:Math.ceil(1500/speed())+i*2,color:colors[i]
+      }));
       previousPlayer={...player};previousGhosts=ghosts.map(g=>({...g}));lastStep=performance.now();
-      grace=9;power=0;chain=0;
+      power=0;chain=0;
     }
     function newLevel(){
       grid=makeMap(level);dots=new Set();petals=new Set(['1,1','13,1','1,13','13,13']);
@@ -58,9 +69,9 @@
       }
       return d;
     }
-    function moveGhost(g,distance){
-      if(g.wait){g.wait--;return;}
-      const options=dirs.filter(d=>can(g,d));
+    function moveGhost(g,distance,occupied){
+      if(g.wait||g.release)return;
+      const options=dirs.filter(d=>can(g,d)&&!occupied.has(key(g.x+d[0],g.y+d[1])));
       const forward=options.filter(d=>!g.dir||d[0]!==-g.dir[0]||d[1]!==-g.dir[1]);
       const choices=forward.length?forward:options;
       if(!choices.length)return;
@@ -92,22 +103,44 @@
       if(can(player,wanted))dir=wanted;
       if(can(player,dir)){player.x+=dir[0];player.y+=dir[1];}
       const k=key(player.x,player.y);
-      if(dots.delete(k))points+=10;
+      if(dots.delete(k)){points+=10;window.GameAudio?.cue('eat');}
       if(petals.delete(k)){
         points+=50;power=Math.ceil(Math.max(5000,11000-(level-1)*500)/speed());chain=0;
+        window.GameAudio?.cue('power');
         ghosts.forEach(g=>{g.dir=[-g.dir[0],-g.dir[1]];});
       }
-      if(!dots.size&&!petals.size){phase='clear';phaseTicks=12;updateLabels();return;}
+      if(!dots.size&&!petals.size){phase='clear';phaseTicks=12;window.GameAudio?.cue('win');updateLabels();return;}
       const previous=ghosts.map(g=>({x:g.x,y:g.y}));previousGhosts=previous;
       const rate=power?3:Math.max(1,3-Math.floor((level-1)/3));
-      if(tick%rate===0){const d=distances();ghosts.forEach(g=>moveGhost(g,d));}
-      if(grace)grace--;
+      ghosts.forEach(g=>{
+        if(g.release)g.release--;
+        if(g.wait){
+          g.wait--;
+          if(!g.wait){
+            // Return eaten ghosts away from the player and other ghosts.
+            const spots=spawnPoints.map(([x,y])=>({x,y})).filter(p=>
+              !ghosts.some(other=>other!==g&&!other.wait&&same(other,p)));
+            spots.sort((a,b)=>Math.abs(b.x-player.x)+Math.abs(b.y-player.y)-
+              Math.abs(a.x-player.x)-Math.abs(a.y-player.y));
+            const home=spots[0]||g.home;g.x=home.x;g.y=home.y;g.release=2;
+            previousGhosts[ghosts.indexOf(g)]={x:g.x,y:g.y};
+          }
+        }
+      });
+      if(tick%rate===0){
+        const d=distances(),occupied=new Set(ghosts.filter(g=>!g.wait).map(g=>key(g.x,g.y)));
+        ghosts.forEach(g=>{
+          const oldKey=key(g.x,g.y);
+          moveGhost(g,d,occupied);
+          // Keep the old tile reserved for this tick to prevent ghosts swapping places.
+          occupied.add(oldKey);if(!g.wait)occupied.add(key(g.x,g.y));
+        });
+      }
       ghosts.forEach((g,i)=>{
         if(g.wait)return;
-        const crossed=same(old,g)&&same(player,previous[i]);
-        if(!grace&&(same(g,player)||crossed)){
-          if(power){points+=200*Math.pow(2,Math.min(chain++,3));g.x=g.home.x;g.y=g.home.y;g.wait=12;previousGhosts[i]={...g};}
-          else if(!phase){lives--;phase='hit';phaseTicks=9;}
+        if(collides(old,player,previous[i],g)){
+          if(power){points+=200*Math.pow(2,Math.min(chain++,3));g.x=g.home.x;g.y=g.home.y;g.wait=12;previousGhosts[i]={...g};window.GameAudio?.cue('power');}
+          else if(!phase){lives--;phase='hit';phaseTicks=9;window.GameAudio?.cue('hit');}
         }
       });
       if(power>0)power--;
@@ -171,4 +204,5 @@
     engine.send('pacman',Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));
   });
   cv.addEventListener('pointercancel',()=>{start=null;});
+  window.PacmanRules={collides};
 })();

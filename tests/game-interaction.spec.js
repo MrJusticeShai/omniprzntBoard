@@ -14,7 +14,7 @@ test('board games switch to the selected game on a narrow screen',async({page})=
   await openBoard(page);
   for(const id of ['game-ladders','game-truth-dare','game-would-rather','game-this-or-that','game-story-puzzles','game-jigsaw','game-truth-dare']){
     await page.locator('#'+id+' > summary').click();
-    await expect(page.locator('#'+id)).toHaveAttribute('open','');
+    await expect(page.locator('#'+id)).toHaveJSProperty('open',true);
     await expect(page.locator('#board-card-games .game-section[open]')).toHaveCount(1);
   }
 });

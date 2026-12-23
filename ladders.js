@@ -124,6 +124,7 @@
   el('sl-roll').onclick=async()=>{
     if(busy||winner>=0)return;
     const g=generation,i=turn;started=true;setBusy(true);status(name(i)+' is rolling…');
+    window.GameAudio?.cue('roll');
     for(let k=0;k<12;k++){
       die={value:1+Math.floor(Math.random()*6),angle:k*.65};draw();
       if(!await delay(70,g))return;
@@ -138,11 +139,11 @@
       for(let n=positions[i]+1;n<=dest;n++){if(!await moveTo(i,n,g,null))return;}
       if(ladders[dest]||snakes[dest]){
         const end=ladders[dest]||snakes[dest], kind=ladders[dest]?'ladder':'snake';
-        status(name(i)+' · '+kind+' to '+end);
+        status(name(i)+' · '+kind+' to '+end);window.GameAudio?.cue(kind==='ladder'?'power':'hit');
         if(!await delay(350,g)||!await moveTo(i,end,g,kind))return;
         message+=' · '+kind+' to '+end;
       }
-      if(positions[i]===100){winner=i;setBusy(false);status(name(i)+' reached 100!');draw();return;}
+      if(positions[i]===100){winner=i;setBusy(false);status(name(i)+' reached 100!');window.GameAudio?.cue('win');draw();return;}
     }
     status(message);if(!await delay(900,g))return;
     turn=1-i;setBusy(false);status(message);draw();

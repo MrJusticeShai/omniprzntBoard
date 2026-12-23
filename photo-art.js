@@ -141,7 +141,7 @@
     if(p.kind==='background')return !inside(point,p.points);
     if(p.kind==='shirt')return inside(point,p.points);
     // Previously saved rounds retain their original region descriptions.
-    if(p.kind!=='clone'){
+    if(p.kind!=='clone'&&p.kind!=='ai'){
       if(p.poly)return p.kind==='scene'?!inside(point,p.poly):inside(point,p.poly);
       if(!p.size)return false;
       return Math.abs(point.x-p.x)<p.size*.65 && Math.abs(point.y-p.y)<p.size*.65;

@@ -375,7 +375,7 @@ test('done item can be removed from the timeline after being ticked', async ({ p
 
   const incSection = page.locator('details:has(#inc)');
   if (!(await incSection.evaluate(el => el.hasAttribute('open')))) await incSection.locator('> summary').click();
-  await page.locator('#inc .item').filter({ hasText: 'Bowling' }).locator('input').check();
+  await page.locator('#inc .item').filter({ hasText: 'Bowling' }).locator('input').click();
   await page.waitForTimeout(300);
 
   const doneSection = page.locator('details:has(#done)');
