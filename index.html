@@ -8,6 +8,8 @@
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💛</text></svg>">
 <title>Us 💛</title>
+<link rel="stylesheet" href="board-views.css">
+<link rel="stylesheet" href="shared-calendar.css">
 <!-- build: 2026-11-19T12:57 -->
 <style>
 :root{--bg:#fff0f3;--card:#ffffff;--ink:#4a1d2c;--accent:#e63b6f;--soft:#ffd6e0;--mute:#9a6577;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -442,13 +444,20 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
   ⚠️ Songs won't play from a file:// URL. Run <code style="background:rgba(255,255,255,.2);padding:2px 6px;border-radius:4px">npm start</code> in the project folder, then open <strong>http://localhost:3000</strong>
   <button onclick="this.parentNode.style.display='none'" style="margin-left:12px;background:rgba(255,255,255,.25);border:none;color:#fff;border-radius:4px;padding:3px 10px;cursor:pointer;font:inherit;font-size:.8rem">✕</button>
 </div>
-<main>
+<main data-view-layout data-view-mode="grid">
 <div class="hero">
   <h1><span class="hero-title-text">Us</span> <span class="beat">💛</span></h1>
   <p class="sub">Babyydiamond · beautifulGirl · thabyBear</p>
   <button id="theme-btn" class="ghost-btn" type="button" title="Switch theme">☀️</button>
 </div>
 <nav id="qnav" class="qnav" aria-label="Jump to a section"></nav>
+<div class="view-switch" data-view-switch role="group" aria-label="Board view">
+  <span>Layout</span>
+  <div class="view-options">
+    <button type="button" data-view="grid" aria-pressed="true"><span aria-hidden="true">▦</span> Grid</button>
+    <button type="button" data-view="list" aria-pressed="false"><span aria-hidden="true">☰</span> List</button>
+  </div>
+</div>
 
 <details><summary>✅ Done <span class="chip" id="ndone"></span></summary><div class="body">
 <div class="bar"><i id="pbar"></i></div>
@@ -497,6 +506,10 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 
 
 <details><summary>🧭 Topic Tracker <span class="chip" id="n-topics"></span></summary><div class="body"><div class="scroll"><table id="tt"></table></div></div></details>
+
+<details id="shared-calendar"><summary>📅 Shared Calendar</summary><div class="body">
+  <div id="calendar-app"></div>
+</div></details>
 
 <details><summary>✨ Our Moments <span class="chip" id="n-moments"></span></summary><div class="body">
 <div class="entry-form" id="mom-form">
@@ -1636,6 +1649,7 @@ function saveDnotes(){
 
 // ===== Firestore real-time sync =====
 function applySnapshot(data){
+  if(typeof window.applySharedCalendarSnapshot==='function') window.applySharedCalendarSnapshot(data.f_calendar);
   if(data['ol2'] && Array.isArray(data['ol2'])){
     // Deserialize: Firestore stores ol2 as objects {n, t, d} to avoid nested array restriction
     ol=data['ol2'].map(function(it){
@@ -4396,5 +4410,8 @@ function wsTap(el){
 <script src="game-navigation.js"></script>
 <script src="game-audio.js"></script>
 <script src="game-fullscreen.js"></script>
+<script src="board-focus.js"></script>
+<script src="board-views.js"></script>
+<script src="shared-calendar.js"></script>
 </body>
 </html>

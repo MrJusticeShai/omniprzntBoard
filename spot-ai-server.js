@@ -8,7 +8,8 @@ const ROOT=__dirname;
 const MAX_BODY=12*1024*1024;
 const staticFiles=new Set(['index.html','arcade.js','pacman.js','maze.js','photo-art.js',
   'photo-vault.js','photo-spot.js','photo-ai.js','ladders.js','game-navigation.js',
-  'game-fullscreen.js','game-audio.js','oneko.gif']);
+  'game-fullscreen.js','game-audio.js','board-focus.js','board-views.js','board-views.css',
+  'shared-calendar.js','shared-calendar.css','home-preview.html','oneko.gif']);
 const regionSchema={
   type:'object',additionalProperties:false,required:['regions'],properties:{
     regions:{type:'array',items:{type:'object',additionalProperties:false,
@@ -110,7 +111,7 @@ function createServer(){
     if(req.method!=='GET'||!staticFiles.has(file))return send(404,{error:'Not found.'});
     try{
       const body=await fs.readFile(path.join(ROOT,file));
-      const type=file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.js')?'text/javascript; charset=utf-8':'image/gif';
+      const type=file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.js')?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':'image/gif';
       res.writeHead(200,{'Content-Type':type,'X-Content-Type-Options':'nosniff'});res.end(body);
     }catch(e){send(404,{error:'Not found.'});}
   });
