@@ -2,110 +2,33 @@
   'use strict';
   const el=id=>document.getElementById(id), cv=el('bounce-canvas'), ctx=cv.getContext('2d'), engine=window.arcadeEngine;
   const cell=48;
-  // Compact brick-maze maps: each stage combines corridors, ledges, hoops,
-  // spikes and burner posts, with tighter routes introduced over time.
+  // Each route has its own silhouette and a deliberate increase in hazards.
+  // Platforms are [start cell, top pixel, number of cells, rubber?]. Hazards
+  // are [start cell, support surface top], so they always rest on a real ledge.
   const layouts=[
-    [
-      '............................................',
-      '.....####.................####.............',
-      '..........o........#.............o..........',
-      '..####.............!...........####.........',
-      '.............o........o......................',
-      'S..o..............^^......c.............X'
-    ],
-    [
-      '................................................',
-      '....####...........#####.............####......',
-      '.........o...............o......................',
-      '..###........^^.......###........!..............',
-      '.............####.............o........####.....',
-      'S..o..............^^......c......o.......X'
-    ],
-    [
-      '..................................................',
-      '.......####...............####.............###....',
-      '....o...........o...................o..............',
-      '...........###........!........###.................',
-      '..####..............====..............####.........',
-      'S..o......^^...........o......c.^^.......X'
-    ],
-    [
-      '....................................................',
-      '....#####.............#####...............####......',
-      '..........o.....###...........o.......................',
-      '..###........!...........^^...........###.............',
-      '..............####.............####.............o.....',
-      'S..o......^^........o......c..........^^...X'
-    ],
-    [
-      '......................................................',
-      '...#####..............#####..............#####........',
-      '..........o.................o.................o.......',
-      '..###........^^.......!...........^^...........###.....',
-      '.................====.................####.............',
-      'S..o....^^......c....o.......^^........o....X'
-    ],
-    [
-      '........................................................',
-      '......####...........#####...........####...............',
-      '..o.............o.............o................o.........',
-      '.........^^..........!...........^^........!..............',
-      '..####.............====.............####...............',
-      'S..o........^^....c......o........^^...o...X'
-    ],
-    [
-      '..........................................................',
-      '..#####.............#####.............#####...............',
-      '.........o.................o.................o.............',
-      '...###.......^^....!...........^^....!...........###........',
-      '.................====.................####.................',
-      'S..o....^^.....c....o....^^......o....^^....X'
-    ],
-    [
-      '............................................................',
-      '....######...........######...........######.................',
-      '..o...........o...........o...........o......................',
-      '.......^^....!....^^....!....^^....!....^^....................',
-      '..####........====........====........####..................',
-      'S..o....^^..o....^^..o....^^..o....^^.c..o..X'
-    ]
+    {name:'Warm-up tunnel',width:40,platforms:[[8,288,5],[25,240,4],[32,288,4]],spikes:[[16,384],[17,384]],posts:[[29,384]],rings:[[5,350],[13,350],[24,212]],checkpoints:[[24,384]]},
+    {name:'Broken steps',width:44,platforms:[[7,288,4],[17,240,4],[27,192,4],[36,240,5]],spikes:[[13,384],[21,384],[32,384],[29,192]],posts:[[24,384]],rings:[[5,350],[16,262],[26,212],[39,212]],checkpoints:[[24,384],[37,240]]},
+    {name:'Spring route',width:47,platforms:[[8,288,4],[17,240,5,true],[27,192,4],[36,240,5,true],[42,288,3]],spikes:[[13,384],[24,384],[34,384],[40,384],[30,192]],posts:[[21,240],[38,240]],rings:[[5,350],[16,212],[25,164],[35,212],[43,260]],checkpoints:[[23,384],[37,240]]},
+    {name:'High ledges',width:50,platforms:[[6,288,5],[15,240,4],[23,192,5],[33,240,4],[41,192,5]],spikes:[[12,384],[20,384],[29,384],[38,384],[46,384],[25,192]],posts:[[18,240],[36,240]],rings:[[5,350],[14,212],[23,164],[32,212],[42,164]],checkpoints:[[24,384],[43,192]]},
+    {name:'Bounce climb',width:54,platforms:[[7,288,4],[14,240,4,true],[22,192,4],[30,144,4,true],[38,192,4],[46,240,5,true]],spikes:[[12,384],[19,384],[27,384],[35,384],[43,384],[50,384],[25,192]],posts:[[17,240],[33,144],[47,240]],rings:[[5,350],[14,212],[22,164],[30,116],[39,164],[48,212]],checkpoints:[[26,384],[48,240]]},
+    {name:'Zigzag towers',width:58,platforms:[[7,240,5],[15,192,4],[22,144,5,true],[30,192,4],[37,240,5],[45,144,5,true],[52,192,4]],spikes:[[12,384],[19,384],[27,384],[34,384],[42,384],[50,384],[25,144],[47,144]],posts:[[17,192],[32,192],[39,240]],rings:[[5,350],[12,212],[21,116],[29,164],[38,212],[47,116],[54,164]],checkpoints:[[28,384],[46,144]]},
+    {name:'Furnace run',width:62,platforms:[[6,288,4],[13,240,4],[20,192,4],[27,144,4,true],[34,192,4],[41,240,4],[48,192,4,true],[55,240,4]],spikes:[[11,384],[18,384],[25,384],[32,384],[39,384],[46,384],[53,384],[59,384],[29,144],[50,192]],posts:[[15,240],[23,192],[37,192],[43,240],[57,240]],rings:[[5,350],[12,212],[19,164],[27,116],[35,164],[43,212],[50,164],[58,212]],checkpoints:[[30,384],[50,192]]},
+    {name:'Final gauntlet',width:66,platforms:[[7,288,4],[13,240,4,true],[19,192,4],[25,144,4,true],[31,192,4],[37,240,4],[43,192,4,true],[49,144,4],[55,192,4,true],[61,240,3]],spikes:[[11,384],[17,384],[23,384],[29,384],[35,384],[41,384],[47,384],[53,384],[59,384],[26,144],[45,192],[57,192]],posts:[[15,240],[21,192],[33,192],[39,240],[51,144],[63,240]],rings:[[5,350],[11,212],[18,164],[24,116],[31,164],[37,212],[44,164],[50,116],[56,164],[63,212]],checkpoints:[[32,384],[50,144]]}
   ];
-  function makeLevel(rows){
-    const width=Math.max(...rows.map(r=>r.length))+2;
-    const map=['#'.repeat(width),...rows.map(r=>'#'+r.padEnd(width-2,'.')+'#'),'#'.repeat(width)];
-    const platforms=[],spikes=[],posts=[],rings=[],checkpoints=[];
-    let spawn={x:cell*1.5,y:cell*6.5},finish={x:(width-2)*cell,y:cell*6,w:cell,h:cell};
-    map.forEach((row,ry)=>{
-      let run=null;
-      for(let cx=0;cx<=width;cx++){
-        const ch=cx<width?row[cx]:'.',solid=ch==='#'||ch==='=';
-        if(solid){
-          if(run&&run.type===ch)run.count++;
-          else{if(run)platforms.push(run);run={x:cx*cell,y:(ry+1)*cell,w:cell,h:cell,type:ch,count:1};}
-          continue;
-        }
-        if(run){run.w=run.count*cell;run.rubber=run.type==='=';delete run.type;delete run.count;platforms.push(run);run=null;}
-        const x=cx*cell,y=(ry+1)*cell;
-        if(ch==='S')spawn={x:x+cell/2,y:y+cell/2};
-        else if(ch==='X')finish={x,y,w:cell,h:cell};
-        else if(ch==='o')rings.push({x:x+cell/2,y:y+cell/2,taken:false});
-        else if(ch==='c')checkpoints.push({x:x+cell/2,y:y+cell/2,taken:false});
-        else if(ch==='^')spikes.push({x,y});
-        else if(ch==='!')posts.push({x,y});
-      }
-    });
-    // Hazards are authored as map markers. Snap each one to the first solid
-    // surface below it so spikes and burners always have a visible footing.
-    const supportAt=x=>platforms.filter(p=>x+cell>p.x&&x<p.x+p.w&&p.y>0)
-      .sort((a,b)=>a.y-b.y)[0];
-    for(const hazard of spikes){const support=supportAt(hazard.x);hazard.y=support?support.y-cell:(map.length-1)*cell;}
-    for(const hazard of posts){const support=supportAt(hazard.x);hazard.y=support?support.y-cell:(map.length-1)*cell;}
-    return {length:width*cell,platforms,spikes,posts,rings,checkpoints,spawn,finish};
+  function makeLevel(spec){
+    const platforms=[{x:0,y:48,w:spec.width*cell,h:cell},{x:0,y:384,w:spec.width*cell,h:cell}];
+    spec.platforms.forEach(([col,y,count,rubber])=>platforms.push({x:col*cell,y,w:count*cell,h:cell,rubber:!!rubber}));
+    const spikes=spec.spikes.map(([col,surface])=>({x:col*cell,y:surface-cell}));
+    const posts=spec.posts.map(([col,surface])=>({x:col*cell,y:surface-cell}));
+    const rings=spec.rings.map(([col,y])=>({x:(col+.5)*cell,y,taken:false}));
+    const checkpoints=spec.checkpoints.map(([col,surface])=>({x:(col+.5)*cell,y:surface-30,taken:false}));
+    return {name:spec.name,length:spec.width*cell,platforms,spikes,posts,rings,checkpoints,
+      spawn:{x:cell*1.5,y:cell*7.3},finish:{x:(spec.width-2)*cell,y:336,w:cell,h:48}};
   }
   const levels=layouts.map(makeLevel);
   const themes=[['#73ddf2','#a6f3f7'],['#89d3ff','#e6f8ff'],['#a0e8dd','#e5fff1'],['#80d8f1','#d4f8ff']];
   let unlocked=levels.length,current=1,world,ball,camera=0,tick=0,phase='',phaseTicks=0,lives=3,ringCount=0,score=0,held={left:false,right:false},touchHeld={left:false,right:false},terrainCanvas=null;
-  function options(){const s=el('bounce-level'),prior=Number(s.value)||current;s.replaceChildren();for(let n=1;n<=levels.length;n++)s.add(new Option('Level '+n,String(n)));s.value=String(Math.min(prior,levels.length));}
+  function options(){const s=el('bounce-level'),prior=Number(s.value)||current;s.replaceChildren();levels.forEach((level,i)=>s.add(new Option((i+1)+' · '+level.name,String(i+1))));s.value=String(Math.min(prior,levels.length));}
   function resetWorld(n,keepLives){
     current=n;const data=levels[n-1];
     world={...data,platforms:data.platforms.map(p=>({...p})),spikes:data.spikes.map(p=>({...p})),posts:data.posts.map(p=>({...p})),rings:data.rings.map(p=>({...p,taken:false})),checkpoints:data.checkpoints.map(p=>({...p,taken:false})),checkpoint:0,finish:{...data.finish}};
