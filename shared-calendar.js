@@ -17,29 +17,47 @@
     return {id,kind,title,date,description,refs:refs || [],status:status || 'Recorded',repeat:repeat || ''};
   }
   const seeds = [
-    seed('first','memory','First date · Milnerton','2026-11-16','Newscafe at Marine Circle, a Bloubergstrand beach walk, ice cream and Bossa at sunset. The date was corrected to 16 November by you.',source.first,'Date corrected by you'),
-    seed('first-ann','anniversary','First date anniversary','2026-11-16','Celebrate the day of your first date each year.',source.first,'Date corrected by you','yearly'),
-    seed('lunch','memory','McDonald’s ice cream lunch','2026-11-23','The Monday after the first date. A 30-minute lunch, ice cream, a hug and a love-letter exchange.',source.lunch,'Date corrected by you'),
-    seed('letters','memory','Love-letter exchange','2026-11-23','The lunch included exchanging letters and talking about the relationship.',source.lunch,'Date corrected by you'),
-    seed('kiss','memory','Truth Coffee · first kiss','2026-11-21','Coffee, a menu crossword and a rooftop visit. The entry describes a Saturday. This date is inferred and can be corrected.',source.check,'Inferred date'),
-    seed('second-sat','memory','Another Saturday together','2026-11-28','The Week Of You describes a second consecutive Saturday together. Date inferred from the weekly account.',source.week,'Inferred date'),
-    seed('chapman','memory','Chapman’s Peak hike & brunch','2026-11-29','The Sunday hike ended with brunch at Dunes. This was a personal outing with the crew.',source.week,'Inferred date'),
-    seed('weekend-film','memory','Kirstenbosch movie weekend','', 'A Friday-to-Sunday weekend with a movie at Kirstenbosch, breakfast, Ocean Basket and an extra night. The entry does not establish exact dates.',source.weekend,'Date to confirm'),
-    seed('kloof','memory','Kloof Street House & gelato','2026-12-13','A Sunday reservation at Kloof Street House followed by Gelato Mania in Sea Point. Date inferred from the entry’s week.',source.kloof,'Inferred date'),
-    seed('month','anniversary','One-month anniversary','2026-12-16','The offshore date entry calls the 16th your one-month mark. Celebrate on the 16th each month.',source.offshore,'Recorded','monthly'),
-    seed('boat','memory','V&A Waterfront boat date','2026-12-16','The Mirage boat ride, photos, a proposal you witnessed, then Tashas and the promenade. The Wednesday outing is anchored to the one-month date.',source.offshore,'Date inferred from anniversary'),
-    seed('walk','memory','Promenade & Green Point Park','2026-12-17','Thursday walk, playground, Sea Point views and Wimpy breakfast. Date inferred from the anniversary week.',source.offshore,'Inferred date'),
-    seed('cook','memory','Cook together & Wordle','2026-12-18','Friday indoors, celebrating results, gelato and cooking together. Date inferred from the anniversary week.',source.offshore,'Inferred date'),
-    seed('goodbye','memory','Saturday goodbye','2026-12-19','The end of your time together that week. Date inferred from the anniversary week.',source.offshore,'Inferred date'),
-    seed('jhb','plan','Meet in Johannesburg','2027-01-05','You confirmed this is your next meeting. Choose a venue and time together when ready.',[],'Confirmed by you'),
-    seed('jan-coffee','suggestion','Coffee & crossword date','2027-01-09','Inspired by Truth Coffee and the menu crossword. Pick a Johannesburg café together.',source.check,'Suggested'),
-    seed('jan-picnic','suggestion','Park picnic & photos','2027-01-10','Inspired by Green Point Park and your photo walks. Choose a Johannesburg park if you are both available.',source.offshore,'Suggested'),
-    seed('jan-sushi','suggestion','Sushi tasting date','2027-01-09','Inspired by the Ocean Basket outing. Pick a place together and choose a day that suits you.',source.weekend,'Suggested'),
+    seed('first','memory','First Date · McDonald’s ice cream & love letters','2026-11-16','A Monday lunch together at McDonald’s, sharing ice cream, exchanging love letters and making time for each other in the middle of the day.',source.lunch.concat(source.first),'Recorded'),
+    seed('first-outing','memory','Milnerton breakfast, beach walk & sunset','2026-11-14','Breakfast at Newscafe Marine Circle led into a sunny Bloubergstrand walk, kite surfers, ice cream and a late lunch at Bossa as the sun went down.',source.first,'Recorded'),
+    seed('first-ann','anniversary','First date anniversary','2026-11-16','Celebrate your first date with an ice cream and a little time together.',source.first.concat(source.lunch),'Recorded','yearly'),
+    seed('lunch','memory','McDonald’s ice cream date','2026-11-16','A sweet Monday lunch, shared ice cream, a warm hug and the start of your love-letter exchange.',source.lunch,'Recorded'),
+    seed('letters','memory','Love-letter exchange','2026-11-16','You exchanged letters and put your feelings for each other into words.',source.lunch,'Recorded'),
+    seed('kiss','memory','Truth Coffee · first kiss','2026-11-21','You met at Truth Coffee, solved the menu crossword, shared your first kiss and spent the day wandering, talking and making plans.',source.check,'Recorded'),
+    seed('second-sat','memory','A Saturday made for the two of you','2026-11-28','A full day together, with time for conversation, laughter and the closeness you had both been looking forward to.',source.week,'Recorded'),
+    seed('chapman','memory','Chapman’s Peak hike & brunch','2026-11-29','You summited Chapman’s Peak with the crew, took in the views and carried the day on to brunch at Dunes.',source.week,'Recorded'),
+    seed('weekend-film','memory','Kirstenbosch movie weekend','2026-12-04','A weekend together with a movie beneath the Kirstenbosch sky, breakfast, an Ocean Basket sushi experiment, a surprise extra night and a red dress found on a Cape Town outing.',source.weekend,'Recorded'),
+    seed('weekend-fri','memory','Friday · looking forward to seeing you','2026-12-04','The day carried the familiar excitement of seeing each other again. Plans, messages and a little anticipation set the weekend in motion.',source.weekend,'Recorded'),
+    seed('weekend-sat','memory','Saturday · rooftop breakfast & sushi','2026-12-05','A slow morning led to Bootlegger breakfast and rooftop coffee. Later came Ocean Basket, a sushi discovery, an unexpected extra night, Wordle and crosswords.',source.weekend,'Recorded'),
+    seed('weekend-sun','memory','Sunday · Verity, Wimpy & the red dress','2026-12-06','You shared a slow morning with Verity and breakfast, then found a fierce red dress near Golden Acre before it was time to say goodbye.',source.weekend,'Recorded'),
+    seed('nov30','memory','Monday · a little time together','2026-11-30','A slow workday turned into a short station-side catch-up and another chance to talk in person. You carried the conversation into your evening call.',source.week,'Recorded'),
+    seed('dec1','memory','Tuesday · coffee, books & future Sundays','2026-12-01','You talked about coffee, Yellowface, better rest and the small everyday rituals you would like to share.',source.week,'Recorded'),
+    seed('dec2','memory','Wednesday · imagining the life you’ll build','2026-12-02','A playful relationship “CV” gave way to thoughtful conversation about marriage, teamwork, affection and the future you hope to build.',source.week,'Recorded'),
+    seed('dec3','memory','Thursday · making plans and looking ahead','2026-12-03','You shared the little details of your day, talked through upcoming plans and looked forward to seeing each other again.',source.week,'Recorded'),
+    seed('dec7','memory','Monday · a hike, photos & a little laughter','2026-12-07','A mountain walk brought fresh air and photographs. You traded stories about the day, laughed together and looked ahead to her first concert.',source.close,'Recorded'),
+    seed('dec8','memory','Tuesday · Scrabble, food & showing up','2026-12-08','You talked about dressing up for dates, family, work and what showing up for each other looks like, then put your confidence to the test over Scrabble.',source.close,'Recorded'),
+    seed('dec9','memory','Wednesday · family plans & future adventures','2026-12-09','Between budgeting, childhood stories and family logistics, you made room to talk about a spa day and the things you might do together.',source.close,'Recorded'),
+    seed('dec10','memory','Thursday · proteas, haircut & gelato','2026-12-10','A haircut, proteas, gelato and the small twists in the day gave you plenty to talk about and remember.',source.close,'Recorded'),
+    seed('dec11','memory','Friday · plans, travel & a missed call','2026-12-11','You worked through travel arrangements and plans around Ayepyep and Kloof, with the day ending in a sleepy missed call and a goodnight message.',source.close,'Recorded'),
+    seed('dec12','memory','Saturday · a call and three little words','2026-12-12','The day brought family updates, hair plans and a video call. Around three in the morning, “I love you” arrived in a message you both could keep.',source.close,'Recorded'),
+    seed('dec13','memory','Sunday · Kloof Street House & gelato','2026-12-13','After a week of messages and anticipation, you met, admired her new curls, enjoyed a 4 pm dinner at Kloof Street House and finished with gelato in Sea Point.',source.close.concat(source.kloof),'Recorded'),
+    seed('dec14','memory','Monday · waking up together','2026-12-14','After a night together, you woke up side by side and shared a gentle morning, breakfast and conversation before work called her away. The ordinary start felt special because you had each other there.',source.offshore,'Recorded'),
+    seed('dec15','memory','Tuesday · looking forward to Wednesday','2026-12-15','Her year-end function and a quiet day apart came with messages, a voice call and the growing excitement of seeing each other the next day.',source.offshore,'Recorded'),
+    seed('kloof','memory','Kloof Street House & gelato','2026-12-13','You dressed up for a 4 pm dinner at Kloof Street House, then walked to Gelato Mania in Sea Point and shared a sweet end to the day.',source.kloof,'Recorded'),
+    seed('month','anniversary','One-month anniversary','2026-12-16','Your first official month together. Celebrate with a little time for each other on the 16th of every month.',source.offshore,'Recorded','monthly'),
+    seed('boat','memory','Wednesday · boat date at the V&A Waterfront','2026-12-16','You celebrated your one-month mark with a Mirage boat ride, photos, a proposal witnessed at sea, Tashas and a hand-in-hand promenade walk.',source.offshore,'Recorded'),
+    seed('walk','memory','Thursday · Green Point Park & the promenade','2026-12-17','A fresh morning walk led to swings, a seesaw, ocean views and breakfast at Wimpy. Back home, you watched Death Note and shared an easy day.',source.offshore,'Recorded'),
+    seed('cook','memory','Friday · celebrating and cooking together','2026-12-18','You celebrated her results, talked about what comes next, enjoyed Tigers’ Milk and gelato, then cooked together and returned to Wordle.',source.offshore,'Recorded'),
+    seed('goodbye','memory','Saturday · breakfast, family errands & goodbye','2026-12-19','You had breakfast at Bootlegger, helped find a colourful hairpiece for her niece and fitted in one more day together before she headed home.',source.offshore,'Recorded'),
+    seed('sun','memory','Sunday · family day from a distance','2026-12-20','She spent the day with her family while you stayed connected through messages and a video call. A quiet reminder that you can keep each other close from afar.',source.offshore,'Recorded'),
+    seed('jhb','plan','Meet in Johannesburg','2027-01-05','Your next reunion. Make room for a long hug, a meal and a little time to settle back into each other’s company.',[],'Confirmed'),
+    seed('tyla','plan','Tyla concert with her friend','2027-01-08','She is going to the concert with her friend. A special night out for her and a first concert to look forward to hearing about.',source.offshore.concat(source.close),'Confirmed'),
+    seed('jan-coffee','suggestion','Coffee & crossword date','2027-01-10','Inspired by the Truth Coffee crossword. Choose a Johannesburg café and see if you can solve another puzzle together.',source.check,'Suggested'),
+    seed('jan-picnic','suggestion','Park picnic & photos','2027-01-11','Inspired by Green Point Park and your photo walks. Find a Johannesburg park, bring something tasty and take a few pictures together.',source.offshore,'Suggested'),
+    seed('jan-sushi','suggestion','One more Sushi tasting date','2027-01-09','Inspired by your Ocean Basket outing. Try another sushi spot together and compare it with the fried sushi you both enjoyed.',source.weekend,'Suggested'),
     seed('jan-cook','suggestion','Cook together & play Wordle','2027-01-17','Repeat your shared cooking and Wordle evening. This date is an idea to discuss.',source.offshore,'Suggested'),
     seed('reading','suggestion','Yellowface read-along','', 'Read a chapter together and compare reactions. You chose Yellowface as your first read-along.',source.check,'Choose a date'),
     seed('hike','suggestion','Sunday walk or hike','', 'You talked about making Sundays together a regular thing. Pick a route and date that work in Johannesburg.',source.week,'Choose a date'),
     seed('wheel','suggestion','Ride the Waterfront Ferris wheel','', 'You spotted the wheel on your Cape Town boat date and said you had yet to ride it. Save for a future Cape Town visit.',source.offshore,'Choose a date'),
-    seed('tyla','milestone','Tyla concert','', 'January was mentioned for a first Tyla concert. The exact date and tickets need confirmation.',source.offshore.concat(source.close),'January · date to confirm'),
     seed('graduation','milestone','Graduation celebration','', 'The results and graduation ideas included a celebration, photos and a venue. Graduation date was not recorded.',source.offshore,'Date to confirm'),
     seed('tomorrowland','milestone','Tomorrowland together','', 'A long-term wish mentioned in The Week Of You. No booking or date was recorded.',source.week,'Long-term wish'),
     seed('book','milestone','Write our story together','', 'Discuss the two versions of your meeting story and alternating chapters. No deadline was set.',source.week,'Long-term idea')
@@ -56,6 +74,17 @@
   let events = Array.isArray(draft?.events) ? draft.events : Array.isArray(cached) ? cached : clone(seeds);
   let dirty = draft ? !!draft.dirty : !Array.isArray(cached);
   let baseline = draft && Object.prototype.hasOwnProperty.call(draft,'baseline') ? draft.baseline : cached;
+  if(Array.isArray(draft?.events) || Array.isArray(cached)){
+    const prior=events, byId=new Map(prior.map(e=>[e.id,e])), known=new Set(seeds.map(e=>e.id));
+    const seeded=seeds.map(seedEvent=>{
+      const old=byId.get(seedEvent.id);
+      return old && old.status==='Edited locally' ? old : {...old,...seedEvent};
+    });
+    const custom=prior.filter(e=>!known.has(e.id));
+    const before=JSON.stringify(prior), after=JSON.stringify(seeded.concat(custom));
+    events=seeded.concat(custom);
+    if(before!==after){dirty=true;write(draftKey,{events,dirty,baseline});}
+  }
   let remote = null, remoteReady = false, mode='grid', filter='all', selected='', editing=null;
   const now=new Date();
   let month=new Date(now.getFullYear(),now.getMonth(),1);
@@ -92,7 +121,7 @@
       title=count+'-month anniversary';
     }
     return '<article class="cal-event" data-kind="'+esc(e.kind)+'"><h4>'+esc(title)+'</h4>'+
-      '<div class="cal-meta">'+esc(format(displayDate || e.date))+' · '+esc(e.status)+
+      '<div class="cal-meta">'+esc(format(displayDate || e.date))+(e.status&&e.status!=='Recorded'?' · '+esc(e.status):'')+
       (e.repeat?' · '+(e.repeat==='monthly'?'Monthly':'Yearly'):'')+'</div>'+
       '<p>'+esc(e.description)+'</p><div class="cal-actions">'+
       refs.map(t=>button('View '+t,'source',t)).join('')+
@@ -138,7 +167,7 @@
       rows.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
       if(rows.length) groups+='<section class="cal-group"><h3>'+esc(label)+'</h3>'+rows.map(x=>card(x.e,x.date)).join('')+'</section>';
     }
-    root.innerHTML='<p class="cal-intro">Your story, upcoming plans and ideas in one place. Inferred dates can be edited. Suggestions remain unconfirmed until you choose them.</p>'+
+    root.innerHTML='<p class="cal-intro">Your story, upcoming plans and date ideas in one place. Explore your memories by month, or switch to the full list.</p>'+
       '<div class="cal-toolbar"><div class="cal-actions" role="group" aria-label="Calendar view">'+
       ['grid','list'].map(v=>'<button type="button" data-cal-action="view" data-id="'+v+'" aria-pressed="'+(mode===v)+'">'+(v==='grid'?'Calendar':'List')+'</button>').join('')+
       '</div>'+button('＋ Add event','add')+'</div>'+

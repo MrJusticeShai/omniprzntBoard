@@ -816,12 +816,12 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
   <div class="game-hint">Wrap around the edges. Avoid rocks and your own tail.</div>
 </div></details>
 
-<details class="game-section" id="game-bounce"><summary>🔵 Bounce Ball</summary><div class="body">
-  <div class="game-wrap"><canvas id="bounce-canvas" width="600" height="340" style="width:100%;max-width:600px;height:auto"></canvas></div>
-  <div class="game-info">Level: <b id="bounce-score">1</b> · Attempts: <b id="bounce-lives">0</b> · <span id="bounce-msg">Reach the green door</span></div>
-  <div class="game-btns"><label>Level <select id="bounce-level"></select></label><button onclick="bounceStart()">▶ Start level</button><button id="bounce-restart" type="button" class="ps-sec">↺ Restart</button></div>
+<details class="game-section" id="game-bounce" data-game-title="Bounce Return"><summary>🔴 Bounce Return</summary><div class="body">
+  <div class="game-wrap"><canvas id="bounce-canvas" width="900" height="430" style="width:100%;max-width:900px;height:auto;touch-action:none"></canvas></div>
+  <div class="game-info">Level: <b id="bounce-score">1</b> · Lives: <b id="bounce-lives">3</b> · Rings: <b id="bounce-ring-count">0</b> · <span id="bounce-msg">0 rings</span></div>
+  <div class="game-btns"><label>Level <select id="bounce-level"></select></label><button onclick="bounceStart()">▶ Start level</button><button id="bounce-pause" type="button" class="ps-sec">Ⅱ Pause</button><button id="bounce-restart" type="button" class="ps-sec">↺ Restart</button></div>
   <div class="game-pad" data-game="bounce"><button data-dir="left" aria-label="Left">◀</button><button data-dir="up" aria-label="Jump">Jump</button><button data-dir="right" aria-label="Right">▶</button></div>
-  <div class="game-hint">Hold left or right to move. Space or ↑ jumps. Watch for collapsing platforms, hidden spikes and fake doors.</div>
+  <div class="game-hint">Roll with ← → or the direction buttons. Tap ↑ or Space to jump, collect the gold rings, avoid the spikes and reach the green exit. Three lives and checkpoints carry you through eight levels.</div>
 </div></details>
 
 <details class="game-section" id="game-tetris"><summary>🟦 Tetris</summary><div class="body">
