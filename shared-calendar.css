@@ -1,0 +1,44 @@
+#calendar-app{font-family:system-ui,-apple-system,sans-serif;color:var(--ink);font-size:.92rem}
+#calendar-app *{box-sizing:border-box}
+#calendar-app h2,#calendar-app h3,#calendar-app p{margin:0}
+#calendar-app .cal-intro{color:var(--mute);line-height:1.5;margin-bottom:14px}
+#calendar-app .cal-toolbar,#calendar-app .cal-monthbar,#calendar-app .cal-actions,#calendar-app .cal-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#calendar-app .cal-toolbar,#calendar-app .cal-monthbar{justify-content:space-between;margin:12px 0}
+#calendar-app button,#calendar-app select,#calendar-app input{font:inherit;color:var(--ink);border:1px solid var(--soft);background:var(--card);border-radius:10px;padding:8px 12px;transform:none}
+#calendar-app button{cursor:pointer}
+#calendar-app button[aria-pressed="true"],#calendar-app .cal-primary{background:var(--accent);color:white;border-color:var(--accent)}
+#calendar-app button:disabled{opacity:.55;cursor:default}
+#calendar-app button:focus-visible,#calendar-app input:focus-visible,#calendar-app select:focus-visible{outline:3px solid #eab92f;outline-offset:2px}
+#calendar-app .cal-filters{margin:12px 0}
+#calendar-app .cal-filters button{border-radius:999px;padding:6px 10px;font-size:.8rem}
+#calendar-app .cal-month{border:1px solid var(--soft);border-radius:16px;padding:12px;background:var(--bg);margin:12px 0 18px}
+#calendar-app .cal-monthbar{margin:0 0 10px}
+#calendar-app .cal-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#calendar-app .cal-weekday{text-align:center;color:var(--mute);font-size:.72rem;padding:4px 0}
+#calendar-app .cal-day{min-height:48px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:9px}
+#calendar-app .cal-day[aria-pressed="true"]{background:var(--accent);color:white}
+#calendar-app .cal-dots{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
+#calendar-app .cal-dot{width:7px;height:7px;border-radius:50%;background:var(--cal-color)}
+#calendar-app [data-kind="memory"]{--cal-color:#d84d85}
+#calendar-app [data-kind="anniversary"]{--cal-color:#c38a13}
+#calendar-app [data-kind="plan"]{--cal-color:#268455}
+#calendar-app [data-kind="suggestion"]{--cal-color:#4283c8}
+#calendar-app [data-kind="milestone"]{--cal-color:#9164cc}
+#calendar-app .cal-group{margin:18px 0}
+#calendar-app .cal-group h3{border-bottom:1px solid var(--soft);padding-bottom:7px;margin-bottom:8px}
+#calendar-app .cal-event{border:1px solid var(--soft);border-left:4px solid var(--cal-color);border-radius:12px;background:var(--card);padding:12px;margin:8px 0;overflow-wrap:anywhere}
+#calendar-app .cal-event h4{font-size:1rem;margin:0 0 4px}
+#calendar-app .cal-event p{line-height:1.45;margin:5px 0}
+#calendar-app .cal-meta,#calendar-app .cal-status{font-size:.78rem;color:var(--mute)}
+#calendar-app .cal-actions{margin-top:8px}
+#calendar-app .cal-actions button{font-size:.78rem;padding:5px 9px}
+#calendar-app .cal-editor{padding:14px;border:1px solid var(--soft);border-radius:12px;background:var(--bg);margin:12px 0}
+#calendar-app .cal-editor label{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+#calendar-app .cal-editor input,#calendar-app .cal-editor select{width:100%}
+#calendar-app .cal-status{display:block;margin:8px 0;line-height:1.4}
+#calendar-app [hidden]{display:none!important}
+@media(max-width:480px){
+  #calendar-app .cal-month{padding:7px}
+  #calendar-app .cal-days{gap:2px}
+  #calendar-app .cal-day{min-height:39px;font-size:.8rem}
+}

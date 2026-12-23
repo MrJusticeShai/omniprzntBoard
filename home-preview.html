@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Together today · Local preview</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#fff1f4;--card:#fff;--ink:#492235;--muted:#805469;--accent:#be305c;--line:#f0cbd7;--gold:#f2bc38}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}
+main{max-width:900px;margin:auto;padding:32px 20px 64px}
+header{padding:24px 0 18px}
+.eyebrow{font-size:.74rem;font-weight:700;letter-spacing:.12em;color:var(--accent)}
+h1,h2,p{margin:0}
+h1{font:700 clamp(2.3rem,7vw,4rem)/1.1 Georgia,serif;margin:9px 0;color:var(--ink)}
+.names{color:var(--muted);font-family:Georgia,serif}
+.intro{margin:18px 0;color:var(--muted);max-width:620px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+article{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:10px;min-height:190px;box-shadow:0 4px 15px #6d26400b}
+article h2{font:700 1.35rem Georgia,serif}
+.tag{font-size:.75rem;font-weight:700;color:var(--accent)}
+.value{font-size:1.06rem;overflow-wrap:anywhere}
+.muted{font-size:.85rem;color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+a,button{font:inherit;border-radius:999px;padding:9px 14px;cursor:pointer;text-decoration:none;border:1px solid var(--line)}
+a{background:var(--accent);color:white;border-color:var(--accent)}
+button{background:var(--card);color:var(--accent)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+footer{margin-top:24px;color:var(--muted);font-size:.85rem}
+footer a{display:inline-block;margin-top:8px;background:transparent;color:var(--accent)}
+@media(max-width:600px){main{padding:16px 14px 40px}.grid{grid-template-columns:1fr}article{min-height:0}}
+</style>
+<link rel="stylesheet" href="board-views.css">
+</head>
+<body>
+<main>
+<header>
+  <div class="eyebrow">LOCAL PREVIEW</div>
+  <h1>Together today 💛</h1>
+  <p class="names">Babyydiamond · beautifulGirl · thabyBear</p>
+</header>
+<p class="intro">A quieter starting point for your plans, memories and time together.</p>
+<div class="view-switch" data-view-switch role="group" aria-label="Board view">
+  <span>Layout</span>
+  <div class="view-options">
+    <button type="button" data-view="grid" aria-pressed="true"><span aria-hidden="true">▦</span> Grid</button>
+    <button type="button" data-view="list" aria-pressed="false"><span aria-hidden="true">☰</span> List</button>
+  </div>
+</div>
+<section class="grid" data-view-layout data-view-mode="grid" aria-label="Your board shortcuts">
+  <article>
+    <span class="tag">PLANS</span><h2>Next on your list</h2>
+    <p id="plan" class="value"></p><p id="plan-count" class="muted"></p>
+    <div class="actions"><a href="./index.html?focus=plans">Open plans</a></div>
+  </article>
+  <article>
+    <span class="tag">MEMORIES</span><h2>Memory lane</h2>
+    <p id="memory" class="value"></p><p id="memory-date" class="muted"></p>
+    <div class="actions"><a href="./index.html?focus=memories">Open moments</a></div>
+  </article>
+  <article>
+    <span class="tag">DATE IDEAS</span><h2>Pick a date idea</h2>
+    <p id="idea" class="value" aria-live="polite"></p>
+    <div class="actions"><button id="another" type="button">Another idea</button><a href="./index.html?focus=spinner">Date spinner</a></div>
+  </article>
+  <article>
+    <span class="tag">PLAY SPACE</span><h2>Play together</h2>
+    <p class="value">Pick a board or card game for a shared break.</p>
+    <div class="actions"><a href="./index.html?focus=games">Browse games</a><a href="./index.html?focus=discovery">Daily discovery</a></div>
+  </article>
+  <article>
+    <span class="tag">SHARED CALENDAR</span><h2>Our dates</h2>
+    <p class="value">Explore memories, anniversaries and ideas from Our Moments.</p>
+    <div class="actions"><a href="./index.html?focus=calendar">Open calendar</a></div>
+  </article>
+</section>
+<footer>
+  This experiment reads the board’s browser storage. Suggestions stay on this device.
+  <br><a href="./index.html">Open the full board</a>
+</footer>
+</main>
+<script>
+(function(){
+  function read(key,fallback){
+    try{const value=JSON.parse(localStorage.getItem(key));return Array.isArray(value)?value:fallback;}
+    catch(e){return fallback;}
+  }
+  const pending=read('ol2',[]).filter(row=>Array.isArray(row)&&!row[2]&&typeof row[0]==='string');
+  document.getElementById('plan').textContent=pending[0]?.[0]||'No plans loaded on this device yet.';
+  document.getElementById('plan-count').textContent=pending.length?pending.length+' open plans':'Add a plan in Incoming.';
+  const moments=read('f_moments',[]).filter(m=>m&&typeof m.title==='string')
+    .sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+  document.getElementById('memory').textContent=moments[0]?.title||'Your saved moments will appear here.';
+  document.getElementById('memory-date').textContent=moments[0]?.date||'';
+  const defaults=['Walk + ice cream','Coffee + board game','Cook together','Read side by side','Sunset + playlists','Mystery date'];
+  let ideas=read('ideas',defaults).filter(x=>typeof x==='string'&&x.trim());
+  if(!ideas.length)ideas=defaults;
+  let index=0;
+  function show(){document.getElementById('idea').textContent=ideas[index];}
+  document.getElementById('another').onclick=()=>{index=(index+1)%ideas.length;show();};
+  show();
+})();
+</script>
+<script src="board-views.js"></script>
+</body>
+</html>
