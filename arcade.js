@@ -6,10 +6,25 @@
   function stopArcade(){
     if(active){ clearInterval(active.timer); active = null; }
   }
-  function startArcade(name, step, input, draw, speed){
+  function arm(session){
+    if(active!==session||session.paused||session.suspensions.size||session.timer)return;
+    session.timer=setInterval(session.tick,session.speed);
+  }
+  function disarm(session){
+    if(session.timer){clearInterval(session.timer);session.timer=null;}
+  }
+  function suspendArcade(name,reason,suspended){
+    if(!active||active.name!==name)return;
+    const session=active;
+    if(suspended)session.suspensions.add(reason);else session.suspensions.delete(reason);
+    if(session.suspensions.size)disarm(session);else arm(session);
+  }
+  function startArcade(name, step, input, draw, speed, options){
     stopArcade();
     if(document.activeElement && document.activeElement.tagName==='BUTTON')document.activeElement.blur();
-    const session = {name, input, draw, timer:null};
+    const session = {name, input, draw, timer:null, speed, paused:false, isolated:!!options?.isolated,
+      pauseWhenHidden:!!options?.pauseWhenHidden, suspensions:new Set()};
+    if(session.pauseWhenHidden&&document.hidden)session.suspensions.add('document-hidden');
     active = session;
     draw();
     session.tick = () => {
@@ -17,13 +32,12 @@
       step();
       if(active === session) draw();
     };
-    session.timer = setInterval(session.tick, speed);
+    arm(session);
     return session;
   }
   function setSpeed(name,speed){
     if(!active || active.name!==name)return;
-    clearInterval(active.timer);
-    active.timer=setInterval(active.tick,speed);
+    active.speed=speed;disarm(active);arm(active);
   }
   function endArcade(message){
     if(active){
@@ -33,12 +47,17 @@
     }
   }
   function send(name, direction){
-    if(active && active.name === name && !active.paused) active.input(direction);
+    if(active && active.name === name && !active.paused&&!active.suspensions.size) active.input(direction);
   }
   function pauseArcade(name){
     if(!active || active.name!==name)return false;
-    active.paused=!active.paused;active.draw(active.paused?'Paused':null);return active.paused;
+    active.paused=!active.paused;
+    if(active.isolated){if(active.paused)disarm(active);else arm(active);}
+    active.draw(active.paused?'Paused':null);return active.paused;
   }
+  document.addEventListener('visibilitychange',()=>{
+    if(active?.pauseWhenHidden)suspendArcade(active.name,'document-hidden',document.hidden);
+  });
   const keys = {ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',' ':'drop'};
   document.addEventListener('keydown', e => {
     if(!active || !keys[e.key] || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) ||
@@ -199,5 +218,5 @@
     score('tetris-score',0);score('tetris-lines',0);byId('tetris-pause').textContent='⏸ Pause';
     spawn();startArcade('tetris',()=>{if(!active.paused)fall();},input,draw,500);
   };
-  window.arcadeEngine = {startArcade, setSpeed, endArcade, send, stopArcade, pauseArcade, getActive:()=>active};
+  window.arcadeEngine = {startArcade, setSpeed, endArcade, send, stopArcade, pauseArcade, suspendArcade, getActive:()=>active};
 })();

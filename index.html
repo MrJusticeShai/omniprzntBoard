@@ -817,7 +817,7 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 </div></details>
 
 <details class="game-section" id="game-bounce" data-game-title="Bounce Return"><summary>🔴 Bounce Return</summary><div class="body">
-  <div class="game-wrap"><canvas id="bounce-canvas" width="900" height="430" style="width:100%;max-width:900px;height:auto;touch-action:none"></canvas></div>
+  <div class="game-wrap" style="contain:layout paint;isolation:isolate"><canvas id="bounce-canvas" width="900" height="430" style="width:100%;max-width:900px;height:auto;touch-action:none"></canvas></div>
   <div class="game-info">Level: <b id="bounce-score">1</b> · Lives: <b id="bounce-lives">3</b> · Rings: <b id="bounce-ring-count">0</b> · <span id="bounce-msg">0 rings</span></div>
   <div class="game-btns"><label>Level <select id="bounce-level"></select></label><button onclick="bounceStart()">▶ Start level</button><button id="bounce-pause" type="button" class="ps-sec">Ⅱ Pause</button><button id="bounce-restart" type="button" class="ps-sec">↺ Restart</button></div>
   <div class="game-pad" data-game="bounce"><button data-dir="left" aria-label="Left">◀</button><button data-dir="up" aria-label="Jump">Jump</button><button data-dir="right" aria-label="Right">▶</button></div>
