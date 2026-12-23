@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const {createServer}=require('../spot-ai-server');
+const {createServer}=require('../board-server');
 let server,base;
 test.beforeAll(async()=>{
   server=createServer();

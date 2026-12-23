@@ -2,7 +2,7 @@
   "name": "omniprzntboard",
   "version": "1.0.0",
   "scripts": {
-    "start": "node spot-ai-server.js",
+    "start": "node board-server.js",
     "test": "playwright test"
   },
   "devDependencies": {

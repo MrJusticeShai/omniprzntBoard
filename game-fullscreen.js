@@ -10,7 +10,6 @@
     if(session!==s)return;
     session=null;
     s.places.reverse().forEach(({node,marker})=>{if(marker.parentNode)marker.replaceWith(node);});
-    s.root.querySelectorAll('.spot-visible').forEach(n=>n.classList.remove('spot-visible'));
     s.root.classList.remove('game-screen-root');
     s.options.forEach(({node,open})=>{node.open=open;});
     s.screen.remove();document.documentElement.classList.remove('game-view-lock');
@@ -73,7 +72,7 @@
     actions.append(exit);bar.append(title,actions);
     const content=document.createElement('div');content.className='game-screen-content';
     screen.append(bar,content);
-    const options=Array.from(root.querySelectorAll('.sl-options,.spot-options')).map(node=>({node,open:node.open}));
+    const options=Array.from(root.querySelectorAll('.sl-options')).map(node=>({node,open:node.open}));
     options.forEach(({node})=>{node.open=false;});
     const s={screen,exit,root,options,arcade,pause,places:[],focus:button,closing:false,result:null};session=s;
     document.body.appendChild(screen);
@@ -84,19 +83,7 @@
       if(window.arcadeEngine.getActive()?.name!==arcade[0])window[arcade[1]]();
       else if(window.arcadeEngine.getActive()?.paused)pause.textContent='▶';
     }
-    if(root.id==='game-spot'){
-      const boards=root.querySelector('.spot-boards');
-      if(boards){
-        const panels=Array.from(boards.children);
-        panels[0]?.classList.add('spot-visible');
-        const swap=document.createElement('button');swap.type='button';swap.textContent='View B';
-        swap.className='spot-swap';swap.onclick=()=>{
-          const showingA=panels[0].classList.contains('spot-visible');
-          panels[0].classList.toggle('spot-visible',!showingA);panels[1].classList.toggle('spot-visible',showingA);
-          swap.textContent=showingA?'View A':'View B';
-        };actions.append(swap);
-      }
-    }
+
     if(root.tagName==='DETAILS')root.open=true;
     window.GameAudio?.refresh();
     if(root.classList.contains('jigsaw-game')){
