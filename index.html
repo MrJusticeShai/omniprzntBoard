@@ -10,13 +10,14 @@
 <title>Us 💛</title>
 <link rel="stylesheet" href="board-views.css">
 <link rel="stylesheet" href="shared-calendar.css">
+<link rel="stylesheet" href="open-later.css">
 <!-- build: 2026-11-19T12:57 -->
 <style>
 :root{--bg:#fff0f3;--card:#ffffff;--ink:#4a1d2c;--accent:#e63b6f;--soft:#ffd6e0;--mute:#9a6577;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(max-width:480px){
   #gallery-section>summary,#get-to-know-me>summary{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:14px 13px;font-size:1rem}
   #gallery-section>summary::after,#get-to-know-me>summary::after,.album-section summary::after{margin-left:0}
-  #gallery-section #gcount,#get-to-know-me #n-disc,.album-section summary .alb-chip{min-width:2.4em;margin:0;padding:3px 7px;text-align:center;justify-self:end;font-size:.76rem;line-height:1.2;white-space:nowrap}
+  #gallery-section #gcount,.album-section summary .alb-chip{min-width:2.4em;margin:0;padding:3px 7px;text-align:center;justify-self:end;font-size:.76rem;line-height:1.2;white-space:nowrap}
   .album-section summary{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:12px}
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d0f15;--card:#2a1620;--ink:#ffe3ea;--accent:#ff6f96;--soft:#4a2331;--mute:#c79aab;color-scheme:dark}}
@@ -503,7 +504,7 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 <div id="book-stage"></div>
 </div></details>
 
-<details id="get-to-know-me"><summary>💬 Get to Know Me <span class="chip" id="n-disc"></span></summary><div class="body">
+<details id="get-to-know-me"><summary>💬 Get to Know Me</summary><div class="body">
 <div class="q" id="dq"></div>
 <div class="row" style="justify-content:center"><button id="dprev">Back</button><button id="dnext">Next question ♥</button></div>
 <textarea id="dnotes-input" placeholder="Her answer, my answer, what to ask next…"></textarea>
@@ -519,6 +520,28 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 
 <details id="shared-calendar"><summary>📅 Shared Calendar</summary><div class="body">
   <div id="calendar-app"></div>
+</div></details>
+
+<details id="open-later-section"><summary>💌 Open Later <span class="chip" id="open-later-count">0</span></summary><div class="body">
+  <p class="ol-intro">Letters, photos, voice notes, little promises, predictions, and surprises to open on the right day.</p>
+  <div id="open-later-capsules" aria-live="polite"></div>
+  <details class="ol-compose"><summary>Seal something for later</summary>
+    <div class="ol-form">
+      <label>What are you leaving?<input id="ol-title" maxlength="80" placeholder="A little something for you…"></label>
+      <label>Kind<select id="ol-kind">
+        <option>Love note</option><option>Letter</option><option>Photo</option><option>Voice note</option><option>Video</option>
+        <option>PDF</option><option>Voucher</option><option>Movie ticket</option><option>QR code</option><option>Link</option>
+        <option>Surprise</option><option>Promise</option><option>Prediction</option><option>Paired prompt</option>
+      </select></label>
+      <label class="ol-wide">Your message<textarea id="ol-message" maxlength="4000" placeholder="Write a letter, leave a clue, or add a little note…"></textarea></label>
+      <label class="ol-wide">Upload files <small>Pictures, voice notes, videos, PDFs, vouchers, ticket images, or QR codes. Up to 5 files, 75 MB each.</small><input id="ol-files" type="file" accept="image/*,audio/*,video/*,.pdf,application/pdf" multiple></label>
+      <label>Link or ticket URL <small>(optional)</small><input id="ol-link" type="url" inputmode="url" placeholder="https://…"></label>
+      <label>Link label <small>(optional)</small><input id="ol-link-label" maxlength="100" placeholder="Movie tickets, voucher, or QR link"></label>
+      <label>Open on<input id="ol-unlock" type="datetime-local"></label>
+      <button type="button" id="ol-seal">🔒 Seal capsule</button>
+      <small id="ol-status" class="ol-status" aria-live="polite"></small>
+    </div>
+  </details>
 </div></details>
 
 <details><summary>✨ Our Moments <span class="chip" id="n-moments"></span></summary><div class="body">
@@ -1185,15 +1208,7 @@ var qi=ld('qi',0);
 var dnotesArr = ld('f_dnotes', []);
 if(!Array.isArray(dnotesArr)) dnotesArr = [];
 
-function updateDiscoveryCount(){
-  var nc=document.getElementById('n-disc');
-  if(!nc)return;
-  var answered=dnotesArr.slice(0,qs.length).filter(function(note){return typeof note==='string'&&note.trim().length>0}).length;
-  nc.textContent=answered+'/'+qs.length;
-}
-
 function showQ(clearInput){
-  updateDiscoveryCount();
   document.getElementById('dq').textContent = 'Question '+(qi+1)+': '+qs[qi];
   sv('qi', qi);
   // Only clear the textarea when the user deliberately navigated (clearInput=true)
@@ -1209,7 +1224,6 @@ function showQ(clearInput){
 var dcLastFingerprint = '';
 
 function renderDiscoveryCards(){
-  updateDiscoveryCount();
   var c = document.getElementById('dnotes-cards'); if(!c) return;
 
   // Build a fingerprint of data that affects rendering (not open/closed state)
@@ -4408,5 +4422,6 @@ function wsTap(el){
 <script src="board-focus.js"></script>
 <script src="board-views.js"></script>
 <script src="shared-calendar.js"></script>
+<script src="open-later.js"></script>
 </body>
 </html>
