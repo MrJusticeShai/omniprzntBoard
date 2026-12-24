@@ -13,5 +13,6 @@ main[data-view-mode="list"]{max-width:720px}
 @media(max-width:560px){
   main[data-view-mode="grid"]{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px}
   main[data-view-mode="grid"] > details:not([open]) > summary{min-height:70px;padding:10px;font-size:.95rem;gap:5px;overflow-wrap:anywhere}
+  main[data-view-mode="grid"] > details:not([open]) > summary > .chip{flex:0 0 auto;min-width:2.8em;padding:3px 6px;text-align:center;white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
   main[data-view-mode="grid"] > details:not([open]) > summary::after{font-size:.75rem}
 }
