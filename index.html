@@ -892,7 +892,7 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 
 <!-- Gallery overlay -->
 <div id="ov"><div id="obg"></div><img id="oimg" alt=""><div id="ocount"></div><button id="ox">✕</button><div id="ocap"></div>
-<div id="octl"><button id="op">◀</button><button id="oplay">⏸</button><button id="oheart">♡</button><button id="odel" title="Remove photo" aria-label="Remove photo">🗑 Remove</button><button id="on">▶</button></div></div>
+<div id="octl"><button id="op">◀</button><button id="oplay">⏸</button><button id="oheart">♡</button><button id="on">▶</button></div></div>
 
 <button id="to-top" type="button" title="Back to top" aria-label="Back to top">↑</button>
 
@@ -2549,25 +2549,6 @@ async function addPhoto(file,cap,ch){
   setTimeout(function(){$('gst').textContent=''},2500);
 }
 
-// Remove the gallery entry. Cloudinary originals require server credentials to delete.
-var gDeleting={};
-async function delPhoto(p){
-  if(!p||gDeleting[p.id]||!confirm('Remove this photo from the shared gallery?'))return false;
-  gDeleting[p.id]=true;
-  try{
-    if(db)await db.collection('photos').doc(p.id).delete();
-    gphotos=gphotos.filter(function(x){return x.id!==p.id});
-    if(!db)saveData('gphotos',gphotos);
-    var i=gfavs.indexOf(p.id);if(i>-1){gfavs.splice(i,1);saveData('gfavs',gfavs)}
-    return true;
-  }catch(e){
-    alert('Could not remove this photo: '+(e.message||'Please try again.'));
-    return false;
-  }finally{
-    delete gDeleting[p.id];
-  }
-}
-
 // Move photo to a different album
 async function movePhotoToAlbum(p, newAlbum, silent){
   if(!silent && !confirm('Move "'+esc(p.cap||'this photo')+'" to "'+gChLabel(newAlbum)+'"?'))return;
@@ -2705,14 +2686,12 @@ function gTable(L,S,albumKey){
       +  '<button data-a="h" title="Favourite">'+(fav?'♥':'♡')+'</button>'
       +  '<button data-a="o" title="Open">⛶</button>'
       +  '<button data-a="m" title="Move">📂</button>'
-      +  '<button data-a="d" title="Remove photo" aria-label="Remove photo">🗑</button>'
       +'</div>';
     card.onclick=function(e){
       var a=e.target.dataset&&e.target.dataset.a;
       if(a==='h'){gTog(p.id,e.clientX,e.clientY);e.target.textContent=gfavs.indexOf(p.id)>-1?'♥':'♡';}
       if(a==='o'){gfilt=albumKey||'all';openOv(L.indexOf(p),false);}
       if(a==='m'){openMoveModal(p);}
-      if(a==='d'){delPhoto(p).then(function(ok){if(ok)gRend()});}
     };
     S.appendChild(card);
   });
@@ -2746,7 +2725,6 @@ function play(on){gplaying=on;clearInterval(gtimer);$('oplay').textContent=on?'�
 function openOv(i,pl){gidx=i;$('ov').classList.add('show');show();play(pl)}
 function closeOv(){$('ov').classList.remove('show');play(false)}
 $('on').onclick=function(){gidx++;show()};$('op').onclick=function(){gidx--;show()};$('oplay').onclick=function(){play(!gplaying)};$('ox').onclick=closeOv;
-$('odel').onclick=function(){var L=gListFiltered();if(!L.length)return;var was=gplaying;play(false);delPhoto(L[gidx]).then(function(ok){if(!ok){play(was);return;}gRend();if(!gListFiltered().length)closeOv();else{gidx=Math.min(gidx,gListFiltered().length-1);show();}});};
 $('oheart').onclick=function(e){var L=gListFiltered();gTog(L[gidx].id,e.clientX,e.clientY);show()};
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'){
