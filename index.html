@@ -6,6 +6,12 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<script>
+(function(){
+  var passed=false;try{passed=sessionStorage.getItem('usapp-name-handshake-v1')==='passed'}catch(e){}
+  if(!passed)document.documentElement.classList.add('handshake-locked');
+})();
+</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💛</text></svg>">
 <title>Us 💛</title>
 <link rel="stylesheet" href="board-views.css">
@@ -25,6 +31,13 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;min-height:100vh;overflow-x:hidden}
+html.handshake-locked main,html.handshake-locked #file-warning,html.handshake-locked .sync-badge{display:none!important}
+#handshake-gate{display:none;position:fixed;inset:0;z-index:10000;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 28%,#fff9fb,var(--bg) 70%);}
+html.handshake-locked #handshake-gate{display:flex}
+.handshake-card{width:min(100%,460px);padding:clamp(22px,6vw,38px);border:1px solid var(--soft);border-radius:24px;background:var(--card);box-shadow:0 18px 60px rgba(74,29,44,.16);text-align:center}
+.handshake-mark{font-size:2rem;margin:0 0 10px}.handshake-card h1{font-size:1.75rem;margin:0 0 10px}.handshake-card p{line-height:1.6;color:var(--mute)}
+.handshake-card label{display:block;margin:20px 0 7px;font-weight:700;text-align:left}.handshake-card input{width:100%;min-height:48px;padding:12px 14px;border:1px solid var(--soft);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit}
+.handshake-card button{width:100%;margin-top:12px;min-height:48px}.handshake-status{min-height:1.4em;margin:12px 0 0;font-size:.88rem}
 .hearts{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
 .hearts span{position:absolute;bottom:-60px;color:var(--accent);opacity:.18;animation:rise linear infinite}
 @keyframes rise{to{transform:translateY(-115vh) rotate(25deg)}}
@@ -450,6 +463,19 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 
 </head>
 <body>
+<section id="handshake-gate" aria-labelledby="handshake-title">
+  <div class="handshake-card">
+    <div class="handshake-mark" aria-hidden="true">💛</div>
+    <h1 id="handshake-title">A little handshake</h1>
+      <p>Enter your name to come in.</p>
+    <form id="local-handshake-form">
+      <label for="handshake-answer">Your name</label>
+      <input id="handshake-answer" name="answer" type="text" autocomplete="off" autocapitalize="none" required>
+      <button type="submit">Come in</button>
+      <p id="handshake-status" class="handshake-status" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
 <div class="hearts" id="hearts" aria-hidden="true"></div>
 <div id="file-warning" style="display:none;position:fixed;top:0;left:0;right:0;z-index:999;background:#c9184a;color:#fff;text-align:center;padding:10px 16px;font-size:.82rem;line-height:1.5">
   ⚠️ Songs won't play from a file:// URL. Run <code style="background:rgba(255,255,255,.2);padding:2px 6px;border-radius:4px">npm start</code> in the project folder, then open <strong>http://localhost:3000</strong>
@@ -461,6 +487,16 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
   <p class="sub">Babyydiamond · beautifulGirl · thabyBear</p>
   <button id="theme-btn" class="ghost-btn" type="button" title="Switch theme">☀️</button>
 </div>
+<section class="ol-teaser" id="open-later-teaser" aria-label="A sealed surprise countdown">
+  <div class="ol-teaser-mark" aria-hidden="true">💌</div>
+  <div class="ol-teaser-copy">
+    <p id="ol-teaser-title">Something is waiting for you</p>
+    <span id="ol-teaser-subtitle">A little surprise is sealed until tonight.</span>
+    <strong id="ol-teaser-countdown" aria-label="Countdown to opening">--:--:--</strong>
+    <small id="ol-teaser-unlock-time"></small>
+  </div>
+  <button id="ol-teaser-button" type="button">See the seal</button>
+</section>
 <nav id="qnav" class="qnav" aria-label="Jump to a section"></nav>
 <div class="view-switch" data-view-switch role="group" aria-label="Board view">
   <span>Layout</span>
@@ -4401,5 +4437,22 @@ function wsTap(el){
 <script src="board-views.js"></script>
 <script src="shared-calendar.js"></script>
 <script src="open-later.js"></script>
+<script>
+(function(){
+  var gate=document.getElementById('handshake-gate'),form=document.getElementById('local-handshake-form');
+  if(!gate||!form||!document.documentElement.classList.contains('handshake-locked'))return;
+  var field=document.getElementById('handshake-answer'),status=document.getElementById('handshake-status');
+  field.focus();
+  form.addEventListener('submit',function(event){
+    event.preventDefault();
+    var answer=field.value.normalize('NFKD').toLowerCase().replace(/[^a-z0-9 ]/g,'').trim().replace(/\s+/g,' ');
+    if(['lethabo','thabybear','babyydiamond','beautifulgirl','justice','us','gloria'].indexOf(answer)<0){
+      status.textContent='That name doesn’t match. You can’t come in yet.';field.select();return;
+    }
+    try{sessionStorage.setItem('usapp-name-handshake-v1','passed')}catch(e){}
+    status.textContent='You’re in.';document.documentElement.classList.remove('handshake-locked');field.blur();
+  });
+})();
+</script>
 </body>
 </html>

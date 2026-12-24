@@ -2,10 +2,9 @@
   'use strict';
   const seed={
     id:'first-love-letter-2026-12-24',title:'For my thabyBear',kind:'Love letter',
-    message:'I hate that I can’t see you. I know the reasons aren’t easy to fix, and that breaks my heart. I wish I could change it. I wish I could just see you, hold you, and not have to miss you from far away.\n\nI have your picture in my mirror. Sometimes I look at it and I’m flooded with ecstatic joy. Then I remember I can’t see you in person, and I miss you all over again. It makes me happy and hurts at the same time.\n\nLethabo, you’re beautiful. I love you, and I admire you. I wish I could say all of this while looking at you instead of writing it down. I know a letter can’t change what we’re dealing with. I just want you to know how much you mean to me.\n\nI miss you, my beautifulgirl. Even when I can’t be beside you, I carry you with me.\n\nYours,\nJustice',
+    message:'I hate that I can’t see you. I know the reasons aren’t easy to fix, and that breaks my heart. I wish I could change it. I wish I could just see you, hold you, and not have to miss you from far away.\n\nI have your picture in my mirror. Sometimes I look at it and I’m flooded with ecstatic joy. Then I remember I can’t see you in person, and I miss you all over again. It makes me happy and hurts at the same time.\n\nLethabo, you’re beautiful. I love you, and I admire you. I wish I could say all of this while looking at you instead of writing it down. I know a letter can’t change what we’re dealing with. I just want you to know how much you mean to me.\n\nI miss you, my beautifulgirl. Even when I can’t be beside you, I carry you with me. I’m jealous that your heart is beating inside you and I ain’t.\n\nYours,\nJustice',
     mediaUrl:'open-later-love-letter.svg',createdAt:'2026-12-24T08:00:00+02:00',unlockAt:'2026-12-24T20:00:00+02:00'
   };
-  const devPreview=location.protocol==='file:'||location.hostname==='localhost'||location.hostname==='127.0.0.1';
   const opened=new Set();
   let capsules=window.ld('f_open_later',[]);
   if(!Array.isArray(capsules))capsules=[];
@@ -25,6 +24,36 @@
     const d=new Date(value);return Number.isNaN(d.getTime())?'A little later':d.toLocaleString(undefined,{weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'});
   }
   function isPending(item){return Number.isFinite(Date.parse(item.unlockAt))&&Date.parse(item.unlockAt)>Date.now();}
+  function teaserDate(value){
+    const date=new Date(value);if(Number.isNaN(date.getTime()))return '';
+    try{return new Intl.DateTimeFormat('en-ZA',{timeZone:'Africa/Johannesburg',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true}).format(date)+' SAST';}
+    catch(e){return when(value)+' SAST';}
+  }
+  let teaserHasPending=null;
+  function updateTeaser(){
+    const teaser=byId('open-later-teaser');if(!teaser)return;
+    if(!capsules.length){teaser.hidden=true;return;}
+    teaser.hidden=false;
+    const pending=capsules.filter(isPending).sort((a,b)=>Date.parse(a.unlockAt)-Date.parse(b.unlockAt));
+    const item=pending[0]||capsules.slice().sort((a,b)=>Date.parse(b.unlockAt||0)-Date.parse(a.unlockAt||0))[0];
+    const locked=!!pending.length;
+    const title=byId('ol-teaser-title'),subtitle=byId('ol-teaser-subtitle'),clock=byId('ol-teaser-countdown'),time=byId('ol-teaser-unlock-time'),button=byId('ol-teaser-button');
+    if(locked){
+      const remaining=Math.max(0,Date.parse(item.unlockAt)-Date.now()),seconds=Math.floor(remaining/1000);
+      const days=Math.floor(seconds/86400),hours=Math.floor(seconds%86400/3600),minutes=Math.floor(seconds%3600/60),secs=seconds%60;
+      const pad=value=>String(value).padStart(2,'0');
+      title.textContent='Something is waiting for you';subtitle.textContent='The seal opens in';
+      clock.textContent=(days?days+'d ':'')+pad(hours)+'h '+pad(minutes)+'m '+pad(secs)+'s';
+      clock.setAttribute('aria-label',days+' days, '+hours+' hours, '+minutes+' minutes, '+secs+' seconds until opening');
+      time.textContent='Opens '+teaserDate(item.unlockAt);button.textContent='See the seal';
+    }else{
+      title.textContent='It’s time 💛';subtitle.textContent='Your surprise is ready in Open Later.';
+      clock.textContent='Ready';clock.setAttribute('aria-label','The surprise is ready to open');
+      time.textContent='The seal opened '+teaserDate(item.unlockAt);button.textContent='Open your surprise';
+    }
+    if(teaserHasPending!==null&&teaserHasPending!==locked){teaserHasPending=locked;render();}
+    else teaserHasPending=locked;
+  }
   function attachmentsFor(item){
     if(Array.isArray(item.attachments)&&item.attachments.length)return item.attachments.filter(a=>a&&a.url);
     return item.mediaUrl?[{name:item.title||'Attached media',kind:item.kind||'Attachment',url:item.mediaUrl,mimeType:''}]:[];
@@ -59,16 +88,16 @@
     const count=byId('open-later-count');if(count)count.textContent=String(capsules.length);
     host.replaceChildren();
     capsules.slice().sort((a,b)=>Date.parse(b.createdAt||0)-Date.parse(a.createdAt||0)).forEach(item=>{
-      const locked=isPending(item)&&!devPreview,preview=devPreview&&isPending(item);
+      const locked=isPending(item);
       const card=document.createElement('article');card.className='ol-card';
       const head=document.createElement('div');head.className='ol-card-head';
       const titleWrap=document.createElement('div'),title=document.createElement('h3'),kind=document.createElement('div'),badge=document.createElement('span');
       title.textContent=item.title||'A little something';kind.className='ol-card-kind';kind.textContent=item.kind||'Note';badge.className='ol-seal-state';
-      badge.textContent=locked?'🔒 Sealed':preview?'🪄 Preview':'💌 Ready';titleWrap.append(title,kind);head.append(titleWrap,badge);card.append(head);
-      const whenLine=document.createElement('p');whenLine.className='ol-card-when';whenLine.textContent=(locked?'Opens ':preview?'Development preview · opens ':'Available since ')+when(item.unlockAt);card.append(whenLine);
+      badge.textContent=locked?'🔒 Sealed':'💌 Ready';titleWrap.append(title,kind);head.append(titleWrap,badge);card.append(head);
+      const whenLine=document.createElement('p');whenLine.className='ol-card-when';whenLine.textContent=(locked?'Opens ':'Available since ')+when(item.unlockAt);card.append(whenLine);
       if(locked){
         const button=document.createElement('button');button.type='button';button.className='ol-open-btn';button.disabled=true;button.textContent='Opens '+when(item.unlockAt);card.append(button);
-      }else if(devPreview||opened.has(item.id)){
+      }else if(opened.has(item.id)){
         const content=document.createElement('div');content.className='ol-card-content';
         const attachments=renderAttachments(content,item);
         const letterKind=/love letter|letter|love note/.test((item.kind||'').toLowerCase());
@@ -85,6 +114,7 @@
       host.append(card);
     });
     renderIncoming();
+    updateTeaser();
   }
   function renderIncoming(){
     const list=byId('inc'),count=byId('ninc');if(!list||!count)return;
@@ -141,6 +171,7 @@
   }
 
   const unlock=byId('ol-unlock');if(unlock)unlock.value=defaultUnlock();
+  byId('ol-teaser-button').onclick=()=>{const section=byId('open-later-section');if(section){section.open=true;section.scrollIntoView({behavior:'smooth',block:'start'});}};
   byId('ol-seal').onclick=async function(){
     const button=byId('ol-seal'),title=byId('ol-title').value.trim(),message=byId('ol-message').value.trim();
     const files=Array.from(byId('ol-files').files||[]),linkRaw=byId('ol-link').value.trim(),link=parseLink(linkRaw);
@@ -166,5 +197,6 @@
   };
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();});
   setInterval(render,30000);
+  setInterval(updateTeaser,1000);
   render();window.renderAll();
 })();
