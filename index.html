@@ -1018,8 +1018,23 @@ var pendingWrites = 0; // count of in-flight Firestore writes
 var queuedSnapshot = null; // last snapshot received while writes were in flight
 var lastWriteAt = 0; // timestamp of last completed write, poll skips for 4s after
 
+// Keep a recovery copy before replacing a nonempty moments cache.
+function backupMoments(items) {
+  if (!Array.isArray(items) || !items.length) return;
+  try {
+    var history = JSON.parse(localStorage.getItem('f_moments_history') || '[]');
+    if (!Array.isArray(history)) history = [];
+    var serialized = JSON.stringify(items);
+    if (!history.length || JSON.stringify(history[history.length - 1].items) !== serialized) {
+      history.push({ savedAt: new Date().toISOString(), items: items });
+      localStorage.setItem('f_moments_history', JSON.stringify(history.slice(-30)));
+    }
+  } catch(e) { console.warn('Moment backup failed:', e); }
+}
+
 // Save a single key-value to the state document in Firestore + localStorage
-function saveData(key, value) {
+function saveData(key, value, changedMoment) {
+  if (key === 'f_moments') backupMoments(value);
   sv(key, value); // always cache locally
   if (db && !writing) {
     pendingWrites++;
@@ -1032,8 +1047,16 @@ function saveData(key, value) {
     } else {
       patch[key] = value;
     }
-    db.collection('usapp').doc('state').set(patch, {merge:true})
-      .then(function(){
+    var ref = db.collection('usapp').doc('state');
+    var operation = key === 'f_moments' && changedMoment
+      ? db.runTransaction(function(tx) {
+          return tx.get(ref).then(function(doc) {
+            var remote = doc.exists && Array.isArray(doc.data().f_moments) ? doc.data().f_moments : [];
+            tx.set(ref, {f_moments: mergeMoments([changedMoment], mergeMoments(remote, value))}, {merge:true});
+          });
+        })
+      : ref.set(patch, {merge:true});
+    operation.then(function(){
         pendingWrites--;
         lastWriteAt = Date.now();
         if (pendingWrites === 0 && queuedSnapshot) {
@@ -1044,6 +1067,20 @@ function saveData(key, value) {
       })
       .catch(function(e){ pendingWrites--; console.warn('Save failed:',e); });
   }
+}
+
+function restoreMissingMoments(recovered) {
+  if (!db) return;
+  var ref = db.collection('usapp').doc('state');
+  pendingWrites++;
+  db.runTransaction(function(tx) {
+    return tx.get(ref).then(function(doc) {
+      var remote = doc.exists && Array.isArray(doc.data().f_moments) ? doc.data().f_moments : [];
+      var merged = mergeMoments(remote, recovered);
+      if (merged.length > remote.length) tx.set(ref, {f_moments: merged}, {merge:true});
+    });
+  }).then(function(){ pendingWrites--; lastWriteAt = Date.now(); })
+    .catch(function(e){ pendingWrites--; console.warn('Moment recovery failed:', e); });
 }
 
 // Listen for real-time updates from Firestore; auto-seed defaults on first run
@@ -1367,7 +1404,29 @@ document.querySelectorAll('[data-save]').forEach(function(el){
 });
 
 // ===== Our Moments =====
+// Older copies remain available even if the current cache was emptied.
+function momentIdentity(m) {
+  return m && (m.id || JSON.stringify([m.title || '', m.date || '', m.body || '']));
+}
+function mergeMoments(primary, extra) {
+  var result = [], seen = new Set();
+  (primary || []).concat(extra || []).forEach(function(m){
+    if (!m || typeof m !== 'object') return;
+    var id = momentIdentity(m);
+    if (!seen.has(id)) { seen.add(id); result.push(m); }
+  });
+  return result;
+}
+function recoverMomentHistory() {
+  var history = ld('f_moments_history', []);
+  if (!Array.isArray(history)) return [];
+  return history.slice().reverse().reduce(function(all, entry){
+    return mergeMoments(all, entry && Array.isArray(entry.items) ? entry.items : []);
+  }, []);
+}
 var moments = Array.isArray(ld('f_moments', [])) ? ld('f_moments', []) : [];
+moments = mergeMoments(moments, recoverMomentHistory());
+backupMoments(moments);
 sv('f_moments', moments); // fix any legacy string value in localStorage
 var mz = 10;
 function renderMoments(){
@@ -1452,8 +1511,9 @@ function renderMoments(){
       var a = e.target.dataset && e.target.dataset.a;
       if(!a) return;
       if(a === 'like'){
+        moments[origIdx].id = momentIdentity(moments[origIdx]);
         moments[origIdx].liked = !moments[origIdx].liked;
-        saveData('f_moments', moments);
+        saveData('f_moments', moments, moments[origIdx]);
         e.target.textContent = (moments[origIdx].liked ? '♥' : '♡') + ' Love';
       }
       if(a === 'edit'){
@@ -1463,8 +1523,9 @@ function renderMoments(){
           ta.style.display = 'block'; body.style.display = 'none';
           e.target.textContent = '✓ Save';
         } else {
+          moments[origIdx].id = momentIdentity(moments[origIdx]);
           moments[origIdx].body = ta.value;
-          saveData('f_moments', moments);
+          saveData('f_moments', moments, moments[origIdx]);
           body.textContent = ta.value;
           ta.style.display = 'none'; body.style.display = '';
           e.target.textContent = '✏ Edit';
@@ -1544,9 +1605,9 @@ function addMoment(){
   var date  = document.getElementById('mom-date').value;
   var body  = document.getElementById('mom-body').value.trim();
   if(!title && !body){ alert('Add a title or some text first ♥'); return; }
-  var entry = {title:title, date:date, body:body, liked:false};
+  var entry = {id: (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)), title:title, date:date, body:body, liked:false};
   moments.unshift(entry);
-  saveData('f_moments', moments);
+  saveData('f_moments', moments, entry);
   document.getElementById('mom-title').value='';
   document.getElementById('mom-date').valueAsDate=new Date();
   document.getElementById('mom-body').value='';
@@ -1703,10 +1764,22 @@ function applySnapshot(data){
   if(data['f_questions']){qs=data['f_questions'];if(typeof data['qi']==='undefined'||data['qi']===qi)showQ()}
   // Crossword sync
   if(typeof data['cw_seed'] !== 'undefined') cwApplySnapshot(data);
-  // Moments — apply any change from Firestore (including deletions)
-  if(data['f_moments'] && Array.isArray(data['f_moments'])){
-    var incoming=JSON.stringify(data['f_moments']);
-    if(incoming!==JSON.stringify(moments)){moments=data['f_moments'];sv('f_moments',moments);renderMoments();}
+  // Moments cannot be deleted in this app. Preserve local and historical entries
+  // when a stale or empty cloud snapshot arrives.
+  if (Array.isArray(data['f_moments'])) {
+    var merged = mergeMoments(data['f_moments'], mergeMoments(moments, recoverMomentHistory()));
+    if (JSON.stringify(merged) !== JSON.stringify(moments)) {
+      backupMoments(moments);
+      moments = merged;
+      backupMoments(moments);
+      sv('f_moments', moments);
+      renderMoments();
+    }
+    // Restore missing entries through a transaction so another client's
+    // concurrent additions are retained.
+    if (db && !pendingWrites && merged.length > data['f_moments'].length) {
+      restoreMissingMoments(merged);
+    }
   }
   // Books
   if(data['f_books'] && Array.isArray(data['f_books'])){

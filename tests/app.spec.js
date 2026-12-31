@@ -30,7 +30,9 @@ async function openApp(page) {
   await page.route('**firebase**', r => r.abort());
   await page.route('**cloudinary.com**', r => r.abort());
   await page.goto(APP, { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('h1')).toContainText('Us');
+  await page.getByLabel('Your name').fill('Justice');
+  await page.getByRole('button', { name: 'Come in' }).click();
+  await expect(page.locator('h1:has(.hero-title-text)')).toContainText('Us');
 }
 
 // Helper: open the "Our Moments" section if it isn't already
@@ -47,7 +49,7 @@ async function openMomentsSection(page) {
 test('page loads with correct title and heading', async ({ page }) => {
   await openApp(page);
   await expect(page).toHaveTitle(/Us/);
-  await expect(page.locator('h1')).toContainText('Us');
+  await expect(page.locator('h1:has(.hero-title-text)')).toContainText('Us');
   await expect(page.locator('.sub')).toBeVisible();
   // Floating hearts are rendered
   const hearts = page.locator('.hearts span');
