@@ -55,3 +55,11 @@
   .ol-card-head{align-items:flex-start}
   .ol-seal-state{max-width:48%;white-space:normal;text-align:center}
 }
+
+#open-later-teaser[hidden], #ol-read-archive[hidden]{display:none!important}
+.ol-read-btn{display:block;margin:14px 0 0 auto;padding:7px 12px;border-radius:999px;font-size:.8rem}
+#ol-read-archive{margin-top:14px;box-shadow:none;border:1px solid var(--soft)}
+#ol-read-list{display:grid;gap:8px;padding:0 12px 12px}
+#ol-read-list details{box-shadow:none;border:1px dashed var(--soft)}
+#ol-read-list p{padding:0 12px;line-height:1.6}
+.ol-card.ol-new-year{border-color:#d5ad57;background:linear-gradient(135deg,var(--card),#c99b3824);box-shadow:0 4px 18px #d5ad5726}

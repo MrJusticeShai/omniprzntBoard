@@ -60,13 +60,42 @@ def protected_state(old, new):
             if isinstance(m, dict) and moment_key(m) not in seen:
                 result['f_moments'].append(m)
                 seen.add(moment_key(m))
+    # Keep saved Discovery answers if a live snapshot has an empty slot.
+    prior_notes, live_notes = old.get('f_dnotes', []), new.get('f_dnotes', [])
+    if isinstance(prior_notes, list) and isinstance(live_notes, list):
+        notes = list(live_notes)
+        for i, note in enumerate(prior_notes):
+            if i >= len(notes): notes.append(note)
+            elif not notes[i] and note: notes[i] = note
+        result['f_dnotes'] = notes
+    # Keep read capsules and their read dates in the local recovery view.
+    prior_caps, live_caps = old.get('f_open_later', []), new.get('f_open_later', [])
+    if isinstance(prior_caps, list) and isinstance(live_caps, list):
+        retired = {'new-year-2027-note', 'togetherapart-love-letter-20270101'}
+        caps = [dict(x) for x in live_caps if isinstance(x, dict) and x.get('id') not in retired]
+        positions = {x.get('id'): i for i, x in enumerate(caps) if x.get('id')}
+        for cap in prior_caps:
+            if not isinstance(cap, dict) or cap.get('id') in retired: continue
+            key = cap.get('id')
+            if key and key in positions:
+                current = caps[positions[key]]
+                if cap.get('readAt') and not current.get('readAt'): current['readAt'] = cap['readAt']
+            elif key:
+                positions[key] = len(caps)
+                caps.append(cap)
+        result['f_open_later'] = caps
     return result
 
 def put_snapshot(c, source, payload):
-    h = digest(payload)
+    # Firestore timestamps alone do not change the board's content.
+    comparable = ({name:doc.get('fields', {}) for name,doc in payload['firestoreDocuments'].items()}
+                  if source == 'live' and 'firestoreDocuments' in payload else payload)
+    h = digest(comparable)
     last = c.execute('SELECT digest FROM snapshots ORDER BY id DESC LIMIT 1').fetchone()
     if not last or last[0] != h:
         c.execute('INSERT INTO snapshots(source,digest,payload) VALUES(?,?,?)', (source,h,serialized(payload)))
+        return True
+    return False
 
 def save_documents(c, docs):
     changed = 0
@@ -77,8 +106,9 @@ def save_documents(c, docs):
             if prior: value = protected_state(json.loads(prior[0]), value)
         h = digest(value)
         prior = c.execute('SELECT digest FROM documents WHERE path=?', (name,)).fetchone()
-        if not prior or prior[0] != h: changed += 1
-        c.execute('INSERT OR REPLACE INTO documents VALUES(?,?,?,?)', (name,h,serialized(value),now))
+        if not prior or prior[0] != h:
+            changed += 1
+            c.execute('INSERT OR REPLACE INTO documents VALUES(?,?,?,?)', (name,h,serialized(value),now))
     return changed
 
 def exports(c):
@@ -86,20 +116,35 @@ def exports(c):
     if not row: return
     state = json.loads(row[0])
     moments = state.get('f_moments', [])
+    written = []
     def atomic(name, content):
         target = DATA / name
+        if target.exists() and target.read_text(encoding='utf-8') == content: return
         tmp = DATA / (name + '.tmp')
         tmp.write_text(content, encoding='utf-8')
         os.chmod(tmp, 0o600)
         tmp.replace(target)
+        written.append(name)
     atomic('moments-latest.json', json.dumps(moments, ensure_ascii=False, indent=2))
     lines = ['# Our Moments', '']
     for i, m in enumerate(moments, 1):
         lines.extend([f"## {i}. {m.get('title') or 'A moment'}", '', str(m.get('date') or ''), '',
                       str(m.get('body') or ''), '', '---', ''])
     atomic('moments-latest.md', '\n'.join(lines))
+    notes = state.get('f_dnotes', [])
+    questions = state.get('f_questions', [])
+    discovery = [{'index': i, 'question': questions[i] if i < len(questions) else '', 'answer': note}
+                 for i, note in enumerate(notes) if note]
+    atomic('daily-discovery-latest.json', json.dumps(discovery, ensure_ascii=False, indent=2))
+    lines = ['# Daily Discovery', '']
+    for item in discovery:
+        lines.extend([f"## {item['index'] + 1}. {item['question'] or 'Discovery'}", '',
+                      str(item['answer']), '', '---', ''])
+    atomic('daily-discovery-latest.md', '\n'.join(lines))
+    atomic('open-later-latest.json', json.dumps(state.get('f_open_later', []), ensure_ascii=False, indent=2))
     manifest = {r[0]: {'digest':r[1], 'content_type':r[2]} for r in c.execute('SELECT public_id,digest,content_type FROM assets')}
     atomic('photo-manifest.json', serialized(manifest))
+    return written
 
 def seed(c):
     if c.execute('SELECT 1 FROM documents LIMIT 1').fetchone(): return
@@ -162,7 +207,8 @@ def save_assets(c, docs):
     html = (ROOT / 'index.html').read_text()
     cloud = re.search(r'CLOUD_NAME\s*=\s*["\']([^"\']+)', html).group(1)
     ids = {d['publicId'] for k,d in docs.items() if k.startswith('photos/') and d.get('publicId')}
-    known = {r[0] for r in c.execute('SELECT public_id FROM assets')}
+    known = {pid for pid,h in c.execute('SELECT public_id,digest FROM assets')
+             if (PHOTO_DIR / (h + '.bin')).exists()}
     def download(pid):
         encoded = '/'.join(urllib.parse.quote(x, safe='') for x in pid.split('/'))
         url = f'https://res.cloudinary.com/{cloud}/image/upload/{encoded}'
@@ -174,15 +220,16 @@ def save_assets(c, docs):
             target.write_bytes(data)
             os.chmod(target, 0o600)
         return pid, h, typ, len(data)
-    failed = 0
+    failed = downloaded = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         futures = [pool.submit(download, pid) for pid in ids-known]
         for f in concurrent.futures.as_completed(futures):
             try:
                 c.execute('INSERT OR REPLACE INTO assets VALUES(?,?,?,?)', f.result())
                 c.commit()
+                downloaded += 1
             except Exception: failed += 1
-    return failed
+    return failed, downloaded
 
 def copy_database(c):
     # SQLite's backup API produces a consistent copy even during a sync.
@@ -202,7 +249,9 @@ def status(c):
     row = c.execute("SELECT value FROM settings WHERE key='last_sync'").fetchone()
     state = c.execute("SELECT payload FROM documents WHERE path='usapp/state'").fetchone()
     data = json.loads(state[0]) if state else {}
+    last = c.execute("SELECT value FROM settings WHERE key='last_result'").fetchone()
     return {'lastSync':row[0] if row else None,
+            'lastResult':json.loads(last[0]) if last else None,
             'snapshots':c.execute('SELECT count(*) FROM snapshots').fetchone()[0],
             'documents':c.execute('SELECT count(*) FROM documents').fetchone()[0],
             'moments':len(data.get('f_moments', [])),
@@ -216,16 +265,24 @@ def main():
     if command == 'sync':
         docs, raw_docs = live_documents()  # Commit only after all collections were read.
         with c:
-            put_snapshot(c, 'live', {'documents':docs, 'firestoreDocuments':raw_docs})
+            new_version = put_snapshot(c, 'live', {'documents':docs, 'firestoreDocuments':raw_docs})
             changed = save_documents(c, docs)
-        failed = save_assets(c, docs)
+        failed, new_assets = save_assets(c, docs)
+        # Export to the same names only when content differs. A missing export is recreated.
+        export_names = ('moments-latest.md', 'moments-latest.json', 'photo-manifest.json',
+                        'daily-discovery-latest.md', 'daily-discovery-latest.json', 'open-later-latest.json')
+        missing_export = any(not (DATA / name).exists() for name in export_names)
+        written = exports(c) if changed or new_assets or missing_export else []
+        result_info = {'changedDocuments':changed, 'newPhotos':new_assets, 'photoFailures':failed,
+                       'exportsWritten':written, 'newVersion':new_version}
         with c:
             c.execute('INSERT OR REPLACE INTO settings VALUES(?,?)',
                       ('last_sync', time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())))
-        exports(c)
-        copy_database(c)
+            c.execute('INSERT OR REPLACE INTO settings VALUES(?,?)', ('last_result', serialized(result_info)))
+        if new_version or changed or new_assets or written or not (DATA / 'database-latest.sqlite3').exists():
+            copy_database(c)
         result = status(c)
-        result.update(changedDocuments=changed, photoFailures=failed)
+        result.update(result_info)
     elif command in ('init', 'status'):
         if command == 'init':
             exports(c)

@@ -1,3 +1,4 @@
+const {enterBoard} = require('./helpers/enter-board');
 const {test,expect}=require('@playwright/test');
 const {createServer}=require('../board-server');
 let server,base;
@@ -6,11 +7,12 @@ test.beforeAll(async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   base='http://127.0.0.1:'+server.address().port;
 });
-test.afterAll(async()=>{await new Promise(resolve=>server.close(resolve));});
+test.afterAll(async()=>{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));});
 test('board switches layouts and remembers the choice',async({page})=>{
   await page.setViewportSize({width:1100,height:850});
   await page.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
-  await page.goto(base+'/index.html');
+  await page.goto(base+'/index.html',{waitUntil:'domcontentloaded'});
+  await enterBoard(page);
   const layout=page.locator('main[data-view-layout]');
   await expect(layout).toHaveAttribute('data-view-mode','grid');
   const sections=layout.locator(':scope > details');
@@ -18,7 +20,7 @@ test('board switches layouts and remembers the choice',async({page})=>{
   expect(second.x).toBeGreaterThan(first.x);
   await page.getByRole('button',{name:'List',exact:true}).click();
   await expect(layout).toHaveAttribute('data-view-mode','list');
-  await page.reload();
+  await page.reload({waitUntil:'domcontentloaded'});
   await expect(page.getByRole('button',{name:'List',exact:true})).toHaveAttribute('aria-pressed','true');
   await sections.nth(0).locator('summary').click();
   await expect(sections.nth(0)).toHaveJSProperty('open',true);

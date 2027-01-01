@@ -8,7 +8,9 @@ const ROOT = __dirname;
 const BACKUP = path.join(ROOT, '.board-recovery');
 const staticFiles = new Set(['index.html','arcade.js','pacman.js','maze.js','photo-art.js',
   'ladders.js','game-navigation.js','game-fullscreen.js','game-audio.js','board-focus.js','board-views.js','board-views.css',
-  'shared-calendar.js','shared-calendar.css','open-later.js','open-later.css','open-later-love-letter.svg','home-preview.html','oneko.gif']);
+  'shared-calendar.js','shared-calendar.css','open-later.js','open-later.css','open-later-love-letter.svg','home-preview.html','oneko.gif',
+  'goodnight-stories.js','goodnight-stories.css','story-film.js','story-film.css',
+  'board-slideshow.js','board-slideshow.css','story-preview.html']);
 
 function backupCommand(command) {
   return new Promise((resolve, reject) => {
@@ -40,6 +42,10 @@ function createServer() {
     const hosts = ['127.0.0.1:'+port, 'localhost:'+port];
     if (!hosts.includes(req.headers.host)) return send(403, {error:'Local access only.'});
     const url = new URL(req.url, 'http://'+req.headers.host);
+    if (url.pathname === '/api/story-preview' && req.method === 'GET') {
+      try { return send(200, JSON.parse(await fs.readFile(path.join(BACKUP,'togetherapart-preview.json'),'utf8'))); }
+      catch { return send(404, {error:'Preview not available.'}); }
+    }
     if (url.pathname === '/api/backup/sync' && req.method === 'POST') {
       if (req.headers.origin !== 'http://'+req.headers.host) return send(403, {error:'Open the local board to sync.'});
       const started = startSync();

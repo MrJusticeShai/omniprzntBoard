@@ -1,3 +1,4 @@
+const {enterBoard} = require('./helpers/enter-board');
 const {test,expect}=require('@playwright/test');
 const {createServer}=require('../board-server');
 let server,base;
@@ -20,6 +21,8 @@ test('local home preview reads plans and opens the selected board section',async
   await page.getByRole('button',{name:'Another idea'}).click();
   await expect(page.locator('#idea')).toHaveText('Picnic');
   await page.getByRole('link',{name:'Browse games'}).click();
+  await page.waitForURL('**/index.html?focus=games');
+  await enterBoard(page);
   await expect(page.locator('#board-card-games')).toHaveJSProperty('open',true);
   await expect(page.locator('#board-card-games > summary')).toBeVisible();
 });

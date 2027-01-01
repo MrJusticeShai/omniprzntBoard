@@ -17,6 +17,9 @@
 <link rel="stylesheet" href="board-views.css">
 <link rel="stylesheet" href="shared-calendar.css">
 <link rel="stylesheet" href="open-later.css">
+<link rel="stylesheet" href="goodnight-stories.css">
+<link rel="stylesheet" href="story-film.css">
+<link rel="stylesheet" href="board-slideshow.css">
 <!-- build: 2026-11-19T12:57 -->
 <style>
 :root{--bg:#fff0f3;--card:#ffffff;--ink:#4a1d2c;--accent:#e63b6f;--soft:#ffd6e0;--mute:#9a6577;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -487,12 +490,9 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
   <p class="sub">Babyydiamond · beautifulGirl · thabyBear</p>
   <button id="theme-btn" class="ghost-btn" type="button" title="Switch theme">☀️</button>
 </div>
-<section id="local-backup-panel" style="max-width:900px;margin:12px auto;padding:12px;border:1px solid var(--soft);border-radius:14px">
-  <strong>Private local backup</strong>
-  <p id="local-backup-status" role="status" style="margin:6px 0;color:var(--mute)">Open the local board to compare and back up your live entries on this PC.</p>
-  <button type="button" id="local-backup-sync" hidden>Compare and back up now</button>
-  <a id="local-backup-open" href="http://127.0.0.1:3000/" target="_blank" rel="noopener">Open local backup board</a>
-  <small id="local-backup-help"> Start it with <code>npm start</code> in the board folder if it is not running.</small>
+<section id="header-photo-show" hidden aria-label="Our photo slideshow">
+  <img id="header-photo" alt="A photo from our gallery">
+  <div class="header-photo-controls"><span>Our moments together ♥</span><button type="button" id="header-photo-pause" aria-label="Pause photo slideshow">Ⅱ</button><button type="button" id="header-photo-next" aria-label="Next photo">→</button></div>
 </section>
 <section class="ol-teaser" id="open-later-teaser" aria-label="A sealed surprise countdown">
   <div class="ol-teaser-mark" aria-hidden="true">💌</div>
@@ -533,7 +533,9 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 </div></details>
 
 
-<details><summary>📚 Reading Together <span class="chip" id="n-books"></span></summary><div class="body">
+<details id="goodnight-stories"><summary>🌙 Goodnight Stories <span class="chip" id="gn-count"></span></summary><div class="body">
+<div id="gn-library"></div>
+<details class="gn-shelf"><summary>Our previous reading shelf <span class="chip" id="n-books"></span></summary><div class="body">
 <div class="entry-form">
   <input type="text" id="book-title" placeholder="Book title…">
   <input type="text" id="book-author" placeholder="Author…">
@@ -546,8 +548,9 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 </div>
 <div id="book-stage"></div>
 </div></details>
+</div></details>
 
-<details id="get-to-know-me"><summary>💬 Get to Know Me</summary><div class="body">
+<details id="get-to-know-me"><summary>💬 Daily Discovery · Get to Know Me</summary><div class="body">
 <div class="q" id="dq"></div>
 <div class="row" style="justify-content:center"><button id="dprev">Back</button><button id="dnext">Next question ♥</button></div>
 <textarea id="dnotes-input" placeholder="Her answer, my answer, what to ask next…"></textarea>
@@ -568,6 +571,7 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 <details id="open-later-section"><summary>💌 Open Later <span class="chip" id="open-later-count">0</span></summary><div class="body">
   <p class="ol-intro">Letters, photos, voice notes, little promises, predictions, and surprises to open on the right day.</p>
   <div id="open-later-capsules" aria-live="polite"></div>
+  <details id="ol-read-archive" hidden><summary>Read keepsakes</summary><div id="ol-read-list"></div></details>
   <details class="ol-compose"><summary>Seal something for later</summary>
     <div class="ol-form">
       <label>What are you leaving?<input id="ol-title" maxlength="80" placeholder="A little something for you…"></label>
@@ -594,13 +598,30 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
   <textarea id="mom-body" placeholder="What happened, how it felt…" style="min-height:80px"></textarea>
   <div class="save-row"><button id="btn-add-moment" onclick="addMoment()">Save moment ♥</button></div>
 </div>
-<details class="moment-recovery">
-  <summary>Moment backups and recovery</summary>
-  <p>Export your moments or restore a previously exported JSON file. Restoring keeps existing entries.</p>
-  <button type="button" onclick="exportMoments()">Export moments</button>
-  <label>Restore a moments file <input type="file" id="mom-recovery-file" accept=".json,application/json"></label>
-  <p id="mom-recovery-status" role="status"></p>
-</details>
+<div id="local-backup-panel" class="backup-tools">
+  <button type="button" id="local-backup-sync" class="backup-action" hidden><span class="backup-heart" aria-hidden="true">♥</span> Compare &amp; back up</button>
+  <a id="local-backup-open" class="backup-action" href="http://127.0.0.1:3000/?focus=memories&amp;backup=compare" target="_blank" rel="noopener"><span aria-hidden="true">♥</span> Compare &amp; back up</a>
+  <span id="local-backup-feedback" role="status" aria-live="polite"></span>
+  <small id="local-backup-help" hidden>Start the local board with <code>npm start</code>.</small>
+  <input type="hidden" id="local-backup-status">
+  <input type="file" id="mom-recovery-file" accept=".json,application/json" hidden>
+</div>
+<style>
+.backup-tools{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 auto 12px;font-size:.8rem}
+.backup-tools [hidden]{display:none!important}
+.backup-tools .backup-action{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;min-height:28px;border:1px solid var(--soft);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;text-decoration:none;cursor:pointer;line-height:1.2}
+.backup-tools .backup-action:hover{border-color:var(--accent);transform:translateY(-1px)}
+.backup-tools .backup-heart{color:var(--accent);display:inline-block}
+.backup-tools [aria-busy="true"] .backup-heart{animation:backup-beat .7s ease-in-out infinite}
+.backup-tools details{margin:0;padding:0;border:0;background:none;box-shadow:none;position:relative}
+.backup-tools summary{cursor:pointer;color:var(--mute);list-style:none;padding:3px}
+.backup-tools summary::-webkit-details-marker{display:none}
+.backup-tools details p{position:absolute;z-index:10;top:100%;left:50%;transform:translateX(-70%);width:min(250px,75vw);padding:10px;border:1px solid var(--soft);border-radius:10px;background:var(--card);color:var(--mute);box-shadow:0 4px 14px #0002;margin:4px 0}
+#local-backup-feedback{color:var(--mute);font-size:.75rem}
+#local-backup-feedback:empty{display:none}
+@keyframes backup-beat{50%{transform:scale(1.3)}}
+@media(prefers-reduced-motion:reduce){.backup-tools [aria-busy="true"] .backup-heart{animation:none}}
+</style>
 <div id="mom-stage"></div>
 </div></details>
 
@@ -1068,7 +1089,24 @@ function saveData(key, value, changedMoment) {
       patch[key] = value;
     }
     var ref = db.collection('usapp').doc('state');
-    var operation = key === 'ol2' && Array.isArray(changedMoment)
+    var operation = key === 'f_dnotes' && Number.isInteger(changedMoment)
+      ? db.runTransaction(function(tx) {
+          return tx.get(ref).then(function(doc) {
+            var data = doc.exists ? doc.data() : {};
+            var remote = Array.isArray(data.f_dnotes) ? data.f_dnotes.slice() : [];
+            var next = remote.slice();
+            next[changedMoment] = value[changedMoment];
+            var history = Array.isArray(data.f_dnotes_backups) ? data.f_dnotes_backups.slice() : [];
+            [remote, next].forEach(function(notes) {
+              if (!notes.some(Boolean) || jsonByteLength(notes) > 100000) return;
+              if (!history.length || JSON.stringify(history[history.length-1].notes) !== JSON.stringify(notes))
+                history.push({savedAt:new Date().toISOString(), notes:notes});
+            });
+            while (history.length > 1 && (history.length > 8 || jsonByteLength(history) > 200000)) history.splice(1, 1);
+            tx.set(ref, {f_dnotes:next, f_dnotes_backups:history}, {merge:true});
+          });
+        })
+      : key === 'ol2' && Array.isArray(changedMoment)
       ? db.runTransaction(function(tx) {
           return tx.get(ref).then(function(doc) {
             var remote = doc.exists && Array.isArray(doc.data().ol2) ? doc.data().ol2 : null;
@@ -1776,7 +1814,7 @@ function saveDnotes(){
   var v = dnotesEl ? dnotesEl.value.trim() : '';
   if(!v){ alert('Write something first ♥'); return; }
   dnotesArr[qi] = v;
-  saveData('f_dnotes', dnotesArr);
+  saveData('f_dnotes', dnotesArr, qi);
   if(dnotesEl) dnotesEl.value = '';   // clear after save
   renderDiscoveryCards();
   var btn=document.getElementById('btn-save-dnotes');
@@ -1785,6 +1823,7 @@ function saveDnotes(){
 
 // ===== Firestore real-time sync =====
 function applySnapshot(data){
+  if(typeof window.applyGoodnightSnapshot==='function') window.applyGoodnightSnapshot(data.f_goodnight_reads);
   if(typeof window.applySharedCalendarSnapshot==='function') window.applySharedCalendarSnapshot(data.f_calendar);
   if(data['ol2'] && Array.isArray(data['ol2'])){
     // Deserialize: Firestore stores ol2 as objects {n, t, d} to avoid nested array restriction
@@ -1844,7 +1883,11 @@ function applySnapshot(data){
     var incoming = data['f_dnotes'];
     if(typeof incoming === 'string') incoming = [incoming];
     if(Array.isArray(incoming)){
-      dnotesArr = incoming;
+      // Preserve saved answers when a stale or empty snapshot arrives.
+      var prior = dnotesArr;
+      dnotesArr = Array.from({length:Math.max(incoming.length, prior.length)}, function(_, i){
+        return typeof incoming[i] === 'string' && incoming[i].trim() ? incoming[i] : (prior[i] || '');
+      });
       sv('f_dnotes', dnotesArr);
       // Don't touch the textarea — it's a scratchpad; cards show saved notes
       renderDiscoveryCards();
@@ -4584,6 +4627,9 @@ function wsTap(el){
 <script src="board-views.js"></script>
 <script src="shared-calendar.js"></script>
 <script src="open-later.js"></script>
+<script src="goodnight-stories.js"></script>
+<script src="story-film.js"></script>
+<script src="board-slideshow.js"></script>
 <script>
 (function(){
   var gate=document.getElementById('handshake-gate'),form=document.getElementById('local-handshake-form');
@@ -4604,37 +4650,76 @@ function wsTap(el){
 <script>
 (function(){
   var local = location.protocol === 'http:' && ['localhost','127.0.0.1'].includes(location.hostname);
-  if (!local) return;
+  var help = document.getElementById('local-backup-help');
+  if (!local) {
+    document.getElementById('local-backup-open').addEventListener('click', function(){
+      help.hidden = false;
+    });
+    return;
+  }
   var button = document.getElementById('local-backup-sync');
   var status = document.getElementById('local-backup-status');
+  var feedback = document.getElementById('local-backup-feedback');
   button.hidden = false;
   document.getElementById('local-backup-open').hidden = true;
-  document.getElementById('local-backup-help').hidden = true;
-  var timer;
+
+  var timer, feedbackTimer, checking = false;
+  function message(text) {
+    feedback.textContent = text;
+    clearTimeout(feedbackTimer);
+    feedbackTimer = setTimeout(function(){ feedback.textContent = ''; }, 4500);
+  }
   async function refresh() {
     try {
       var response = await fetch('/api/backup/status', {cache:'no-store'});
       var data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Backup unavailable');
-      status.textContent = (data.running ? 'Comparing and backing up… ' : '') +
-        data.moments + ' moments · ' + data.photosBackedUp + '/' + data.photosExpected +
-        ' photos · ' + data.snapshots + ' saved versions. ' +
-        (data.lastSync ? 'Last live sync ' + new Date(data.lastSync).toLocaleString() : 'Waiting for first live sync.') +
+      status.textContent = data.moments + ' moments · ' + data.photosBackedUp + '/' +
+        data.photosExpected + ' photos · ' + data.snapshots + ' saved versions. ' +
+        (data.lastSync ? 'Last checked ' + new Date(data.lastSync).toLocaleString() + '.' : 'No live check yet.') +
         (data.lastError ? ' Sync failed: ' + data.lastError : '');
       button.disabled = !!data.running;
+      button.setAttribute('aria-busy', String(!!data.running));
       clearTimeout(timer);
-      if (data.running) timer = setTimeout(refresh, 4000);
-    } catch (e) { status.textContent = 'Local backup unavailable: ' + e.message; }
+      if (data.running) {
+        checking = true;
+        timer = setTimeout(refresh, 3000);
+      } else if (checking) {
+        checking = false;
+        var result = data.lastResult || {};
+        if (data.lastError) message('Try again');
+        else if (result.photoFailures) message('Photos pending');
+        else if (result.changedDocuments || result.newPhotos || (result.exportsWritten || []).length) message('Backup updated ♥');
+        else message('Up to date ♥');
+      }
+    } catch (e) {
+      button.disabled = false;
+      button.setAttribute('aria-busy', 'false');
+      status.textContent = 'Local backup unavailable: ' + e.message;
+      if (checking) { checking = false; message('Try again'); }
+    }
   }
   button.addEventListener('click', async function(){
+    if (button.disabled) return;
+    checking = true;
     button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    message('Checking…');
     try {
       var response = await fetch('/api/backup/sync', {method:'POST'});
       if (!response.ok) throw new Error('Could not start backup');
       await refresh();
-    } catch (e) { status.textContent = e.message; button.disabled = false; }
+    } catch (e) {
+      checking = false; button.disabled = false;
+      button.setAttribute('aria-busy', 'false');
+      message('Try again');
+    }
   });
   refresh();
+  if(new URLSearchParams(location.search).get('backup')==='compare') {
+    history.replaceState(null,'',location.pathname+'?focus=memories');
+    button.click();
+  }
 })();
 </script>
 </body>

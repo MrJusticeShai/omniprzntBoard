@@ -1,9 +1,11 @@
+const {enterBoard} = require('./helpers/enter-board');
 const { test } = require('@playwright/test');
 const APP = 'file://' + __dirname + '/../index.html';
 test('nan debug', async ({ page }) => {
   await page.route('**firestore**', r => r.abort());
   await page.route('**firebase**', r => r.abort());
   await page.goto(APP, { waitUntil: 'domcontentloaded' });
+  await enterBoard(page);
   const result = await page.evaluate(() => {
     PZ.cols = 3; PZ.ps = 114; PZ.tab = 25;
     PZ.dirs = pzBuildDirs(3, 3, 3*73+'https://picsum.photos/seed/x/600/600'.length);

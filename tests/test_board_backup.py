@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import sqlite3
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -9,6 +10,30 @@ backup = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(backup)
 
 class BackupTests(unittest.TestCase):
+    def test_discovery_and_read_capsules_survive_empty_live_state(self):
+        old = {'f_dnotes':['first', 'second'], 'f_open_later':[{'id':'a', 'readAt':'yesterday'}]}
+        live = {'f_dnotes':['', 'updated'], 'f_open_later':[{'id':'a', 'title':'A'}]}
+        result = backup.protected_state(old, live)
+        self.assertEqual(result['f_dnotes'], ['first', 'updated'])
+        self.assertEqual(result['f_open_later'][0]['readAt'], 'yesterday')
+
+    def test_exports_keep_the_same_files_when_unchanged(self):
+        c = sqlite3.connect(':memory:')
+        c.executescript('CREATE TABLE documents(path TEXT, payload TEXT); CREATE TABLE assets(public_id TEXT, digest TEXT, content_type TEXT);')
+        c.execute('INSERT INTO documents VALUES(?,?)', ('usapp/state', json.dumps({'f_dnotes':['Answer'], 'f_questions':['Question']})))
+        original = backup.DATA
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                backup.DATA = Path(directory)
+                self.assertIn('daily-discovery-latest.md', backup.exports(c))
+                target = backup.DATA / 'daily-discovery-latest.md'
+                modified = target.stat().st_mtime_ns
+                self.assertEqual(backup.exports(c), [])
+                self.assertEqual(target.stat().st_mtime_ns, modified)
+        finally:
+            backup.DATA = original
+            c.close()
+
     def test_empty_live_moments_preserve_recovered_entries(self):
         old = {'f_moments': [{'title':'A','date':'2026-01-01','body':'one'}], 'ideas':['old']}
         live = {'f_moments': [], 'ideas':['new']}

@@ -1,0 +1,9 @@
+#header-photo-show[hidden] { display:none!important; }
+#header-photo-show { position:relative; overflow:hidden; height:clamp(180px,38vw,330px); margin:16px 0; border-radius:20px; background:var(--soft); }
+#header-photo { width:100%; height:100%; object-fit:cover; display:block; transition:opacity .35s ease; }
+#header-photo.fading { opacity:0; }
+.header-photo-controls { position:absolute; bottom:0; left:0; right:0; display:flex; align-items:center; gap:8px; padding:22px 12px 10px; color:white; background:linear-gradient(transparent,#23121bbd); }
+.header-photo-controls span { flex:1; font-size:.9rem; }
+.header-photo-controls button { padding:5px 10px; min-height:32px; background:#281c36a8; border:1px solid #ffffff70; color:white; }
+#local-backup-panel { justify-content:flex-start; margin:12px 0; }
+@media(prefers-reduced-motion:reduce) { #header-photo { transition:none; } }

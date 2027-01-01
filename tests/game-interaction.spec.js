@@ -1,3 +1,4 @@
+const {enterBoard} = require('./helpers/enter-board');
 const {test,expect}=require('@playwright/test');
 const {pathToFileURL}=require('url');
 const path=require('path');
@@ -5,6 +6,7 @@ const path=require('path');
 async function openBoard(page){
   await page.route(/^https?:\/\//,route=>route.abort());
   await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
+  await enterBoard(page);
   await page.locator('main > details').filter({has:page.locator('#board-card-games')}).locator(':scope > summary').click();
   await page.locator('#board-card-games > summary').click();
 }
@@ -26,6 +28,7 @@ test('fullscreen keeps a restart and exit after a loss',async({page})=>{
   });
   await page.route(/^https?:\/\//,route=>route.abort());
   await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
+  await enterBoard(page);
   await page.locator('main > details').filter({has:page.locator('#retro-games')}).locator(':scope > summary').click();
   await page.locator('#retro-games > summary').click();
   await page.locator('#game-pacman > summary').click();
@@ -42,6 +45,7 @@ test('fullscreen keeps a restart and exit after a loss',async({page})=>{
 test('photo cloning uses source pixels and creates playable regions',async({page})=>{
   await page.route(/^https?:\/\//,route=>route.abort());
   await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
+  await enterBoard(page);
   const result=await page.evaluate(()=>{
     const c=PhotoArt.canvas(640,480),ctx=c.getContext('2d');
     const g=ctx.createLinearGradient(0,0,640,480);g.addColorStop(0,'#aabbcc');g.addColorStop(1,'#445566');

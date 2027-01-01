@@ -1,3 +1,4 @@
+const {enterBoard} = require('./helpers/enter-board');
 const { test } = require('@playwright/test');
 const APP = 'file://' + __dirname + '/../index.html';
 
@@ -9,7 +10,8 @@ test('full debug', async ({ page }) => {
   await page.route('**firestore**', r => r.abort());
   await page.route('**firebase**', r => r.abort());
   await page.goto(APP, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('h1');
+  await enterBoard(page);
+  await page.waitForSelector('main h1');
 
   // Inject fake photos + mock helpers
   await page.evaluate(() => {

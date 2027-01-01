@@ -1,3 +1,4 @@
+const {enterBoard} = require('./helpers/enter-board');
 const {test,expect}=require('@playwright/test');
 const {createServer}=require('../board-server');
 let server,base;
@@ -10,6 +11,7 @@ test.afterAll(async()=>{await new Promise(resolve=>server.close(resolve));});
 async function open(page){
   await page.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
   await page.goto(base);
+  await enterBoard(page);
   await page.locator('main > details').filter({has:page.locator('#retro-games')}).locator(':scope > summary').click();
 }
 test('game audio can be muted and fullscreen controls remain available',async({page})=>{

@@ -1,3 +1,4 @@
+const {enterBoard} = require('./helpers/enter-board');
 const { test, expect } = require('@playwright/test');
 const APP = 'file://' + __dirname + '/../index.html';
 
@@ -5,7 +6,8 @@ async function setup(page) {
   await page.route('**firestore**', r => r.abort());
   await page.route('**firebase**', r => r.abort());
   await page.goto(APP, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('h1');
+  await enterBoard(page);
+  await page.waitForSelector('main h1');
   await page.evaluate(() => {
     window.gphotos = [{ publicId: 'test', cap: 'Test' }];
     window.cThumb = () => 'https://picsum.photos/seed/x/200/200';

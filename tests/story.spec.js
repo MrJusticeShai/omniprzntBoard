@@ -1,3 +1,4 @@
+const {enterBoard} = require('./helpers/enter-board');
 // @ts-check
 /**
  * omniprzntBoard — tests for merged lists, top order, Playlist, and Story Puzzles.
@@ -14,7 +15,8 @@ async function openApp(page) {
   await page.route('**youtube.com**', r => r.abort());
   await page.route('**ytimg.com**', r => r.abort());
   await page.goto(APP, { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('h1')).toContainText('Us');
+  await enterBoard(page);
+  await expect(page.locator('main h1')).toContainText('Us');
 }
 
 async function openSection(page, sel) {
@@ -35,7 +37,8 @@ async function openAppWithMoments(page, seededMoments) {
     localStorage.setItem('f_moments', JSON.stringify(ms));
   }, seededMoments);
   await page.goto(APP, { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('h1')).toContainText('Us');
+  await enterBoard(page);
+  await expect(page.locator('main h1')).toContainText('Us');
 }
 
 // ─────────────────────────────────────────────

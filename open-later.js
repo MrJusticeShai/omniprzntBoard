@@ -1,15 +1,22 @@
 (function(){
   'use strict';
-  const seed={
-    id:'first-love-letter-2026-12-24',title:'For my thabyBear',kind:'Love letter',
-    message:'I hate that I can’t see you. I know the reasons aren’t easy to fix, and that breaks my heart. I wish I could change it. I wish I could just see you, hold you, and not have to miss you from far away.\n\nI have your picture in my mirror. Sometimes I look at it and I’m flooded with ecstatic joy. Then I remember I can’t see you in person, and I miss you all over again. It makes me happy and hurts at the same time.\n\nLethabo, you’re beautiful. I love you, and I admire you. I wish I could say all of this while looking at you instead of writing it down. I know a letter can’t change what we’re dealing with. I just want you to know how much you mean to me.\n\nI miss you, my beautifulgirl. Even when I can’t be beside you, I carry you with me. I’m jealous that your heart is beating inside you and I ain’t.\n\nYours,\nJustice',
-    mediaUrl:'open-later-love-letter.svg',createdAt:'2026-12-24T08:00:00+02:00',unlockAt:'2026-12-24T20:00:00+02:00'
-  };
   const opened=new Set();
   let capsules=window.ld('f_open_later',[]);
   if(!Array.isArray(capsules))capsules=[];
-  if(capsules.some(item=>item&&item.id===seed.id))capsules=capsules.map(item=>item&&item.id===seed.id?seed:item);
-  else capsules.unshift(seed);
+  const retiredIds=new Set(['new-year-2027-note','togetherapart-love-letter-20270101']);
+  let removingRetired=false;
+  function removeRetired(remote){
+    if(removingRetired||!window.db||!Array.isArray(remote)||!remote.some(x=>x&&retiredIds.has(x.id)))return;
+    removingRetired=true;
+    const ref=window.db.collection('usapp').doc('state');
+    window.db.runTransaction(async tx=>{
+      const doc=await tx.get(ref);
+      const list=doc.exists&&Array.isArray(doc.data().f_open_later)?doc.data().f_open_later:[];
+      const kept=list.filter(x=>!x||!retiredIds.has(x.id));
+      if(kept.length!==list.length)tx.set(ref,{f_open_later:kept},{merge:true});
+    }).catch(()=>{}).finally(()=>{removingRetired=false;});
+  }
+  capsules=capsules.filter(item=>item&&!retiredIds.has(item.id));
   window.sv('f_open_later',capsules);
 
   const byId=id=>document.getElementById(id);
@@ -32,11 +39,18 @@
   let teaserHasPending=null;
   function updateTeaser(){
     const teaser=byId('open-later-teaser');if(!teaser)return;
-    if(!capsules.length){teaser.hidden=true;return;}
+    let unread=capsules.filter(item=>item&&!item.readAt);
+    const lastOpened=Math.max(0,...capsules.map(item=>Date.parse(item.openedAt||'')||0));
+    if(lastOpened){
+      unread=unread.filter(item=>!item.openedAt&&!isPending(item)&&
+        Math.max(Date.parse(item.createdAt||'')||0,Date.parse(item.unlockAt||'')||0)>lastOpened);
+    }
+    if(!unread.length){teaser.hidden=true;return;}
     teaser.hidden=false;
-    const pending=capsules.filter(isPending).sort((a,b)=>Date.parse(a.unlockAt)-Date.parse(b.unlockAt));
-    const item=pending[0]||capsules.slice().sort((a,b)=>Date.parse(b.unlockAt||0)-Date.parse(a.unlockAt||0))[0];
-    const locked=!!pending.length;
+    const ready=unread.filter(item=>!isPending(item)).sort((a,b)=>Date.parse(b.createdAt||0)-Date.parse(a.createdAt||0));
+    const pending=unread.filter(isPending).sort((a,b)=>Date.parse(a.unlockAt)-Date.parse(b.unlockAt));
+    const item=ready[0]||pending[0];
+    const locked=isPending(item);
     const title=byId('ol-teaser-title'),subtitle=byId('ol-teaser-subtitle'),clock=byId('ol-teaser-countdown'),time=byId('ol-teaser-unlock-time'),button=byId('ol-teaser-button');
     if(locked){
       const remaining=Math.max(0,Date.parse(item.unlockAt)-Date.now()),seconds=Math.floor(remaining/1000);
@@ -47,7 +61,7 @@
       clock.setAttribute('aria-label',days+' days, '+hours+' hours, '+minutes+' minutes, '+secs+' seconds until opening');
       time.textContent='Opens '+teaserDate(item.unlockAt);button.textContent='See the seal';
     }else{
-      title.textContent='It’s time 💛';subtitle.textContent='Your surprise is ready in Open Later.';
+      title.textContent='It’s time 💛';subtitle.textContent=(item.title||'Your surprise')+' is ready in Open Later.';
       clock.textContent='Ready';clock.setAttribute('aria-label','The surprise is ready to open');
       time.textContent='The seal opened '+teaserDate(item.unlockAt);button.textContent='Open your surprise';
     }
@@ -82,14 +96,40 @@
     });
     parent.appendChild(list);return attachments;
   }
-  function reveal(item){opened.add(item.id);render();}
+  function reveal(item){
+    opened.add(item.id);
+    if(!item.openedAt){
+      item.openedAt=new Date().toISOString();
+      window.sv('f_open_later',capsules);
+      if(window.db){
+        const ref=window.db.collection('usapp').doc('state');
+        window.db.runTransaction(async tx=>{
+          const doc=await tx.get(ref);
+          const remote=doc.exists&&Array.isArray(doc.data().f_open_later)?doc.data().f_open_later.slice():[];
+          const index=remote.findIndex(x=>x&&x.id===item.id);
+          if(index<0)return;
+          if(!remote[index].openedAt)remote[index]={...remote[index],openedAt:item.openedAt};
+          tx.set(ref,{f_open_later:remote},{merge:true});
+        }).catch(()=>{});
+      }
+    }
+    render();
+  }
+  async function markRead(item,button){
+    button.disabled=true;
+    try{await save({...item,readAt:new Date().toISOString()});opened.delete(item.id);render();}
+    catch(error){button.disabled=false;button.textContent='Try again to mark read';}
+  }
+  let lastLocks='';
   function render(){
+    lastLocks=capsules.map(item=>item.id+':'+isPending(item)).join('|');
     const host=byId('open-later-capsules');if(!host)return;
-    const count=byId('open-later-count');if(count)count.textContent=String(capsules.length);
+    const active=capsules.filter(item=>item&&!item.readAt);
+    const count=byId('open-later-count');if(count)count.textContent=String(active.length);
     host.replaceChildren();
-    capsules.slice().sort((a,b)=>Date.parse(b.createdAt||0)-Date.parse(a.createdAt||0)).forEach(item=>{
+    active.slice().sort((a,b)=>Date.parse(b.createdAt||0)-Date.parse(a.createdAt||0)).forEach(item=>{
       const locked=isPending(item);
-      const card=document.createElement('article');card.className='ol-card';
+      const card=document.createElement('article');card.className='ol-card'+(item.kind==='New Year note'?' ol-new-year':'');card.dataset.capsuleId=item.id;
       const head=document.createElement('div');head.className='ol-card-head';
       const titleWrap=document.createElement('div'),title=document.createElement('h3'),kind=document.createElement('div'),badge=document.createElement('span');
       title.textContent=item.title||'A little something';kind.className='ol-card-kind';kind.textContent=item.kind||'Note';badge.className='ol-seal-state';
@@ -99,6 +139,7 @@
         const button=document.createElement('button');button.type='button';button.className='ol-open-btn';button.disabled=true;button.textContent='Opens '+when(item.unlockAt);card.append(button);
       }else if(opened.has(item.id)){
         const content=document.createElement('div');content.className='ol-card-content';
+        if(item.film&&typeof window.renderStoryFilm==='function') window.renderStoryFilm(content,item.film);
         const attachments=renderAttachments(content,item);
         const letterKind=/love letter|letter|love note/.test((item.kind||'').toLowerCase());
         const hasLetterImage=letterKind&&attachments&&attachments.some(a=>/^image\//.test(a.mimeType||'')||/\.(png|jpe?g|webp|gif|svg)(?:\?|$)/i.test(a.url||''));
@@ -107,19 +148,37 @@
           const summary=document.createElement('summary');summary.textContent='Read the letter';
           const message=document.createElement('p');message.textContent=item.message;transcript.append(summary,message);content.appendChild(transcript);
         }else if(item.message){const message=document.createElement('p');message.textContent=item.message;content.appendChild(message);}
-        card.appendChild(content);
+        const done=document.createElement('button');done.type='button';done.className='ol-read-btn';
+        done.textContent='Done reading ✓';done.onclick=()=>markRead(item,done);
+        content.appendChild(done);card.appendChild(content);
       }else{
         const button=document.createElement('button');button.type='button';button.className='ol-open-btn';button.textContent='💌 Open capsule';button.onclick=()=>reveal(item);card.append(button);
       }
       host.append(card);
     });
+    const archive=byId('ol-read-archive'), archiveList=byId('ol-read-list');
+    if(archive&&archiveList){
+      const read=capsules.filter(item=>item&&item.readAt);
+      archive.hidden=!read.length;archiveList.replaceChildren();
+      read.forEach(item=>{
+        const entry=document.createElement('details'),label=document.createElement('summary');
+        label.textContent=item.title||'A little something';entry.appendChild(label);
+        const message=document.createElement('p');message.textContent=item.message||'';message.style.whiteSpace='pre-wrap';entry.appendChild(message);
+        if(item.film&&typeof window.renderStoryFilm==='function') {
+          entry.addEventListener('toggle',()=>{
+            if(entry.open&&!entry.querySelector('.story-film')) window.renderStoryFilm(entry,item.film);
+          });
+        }
+        renderAttachments(entry,item);archiveList.appendChild(entry);
+      });
+    }
     renderIncoming();
     updateTeaser();
   }
   function renderIncoming(){
     const list=byId('inc'),count=byId('ninc');if(!list||!count)return;
     list.querySelectorAll('[data-open-later-incoming]').forEach(node=>node.remove());
-    const pending=capsules.filter(isPending),base=Array.isArray(window.ol)?window.ol.filter(item=>!item[2]).length:(Number(count.textContent)||0);
+    const pending=capsules.filter(item=>!item.readAt&&isPending(item)),base=Array.isArray(window.ol)?window.ol.filter(item=>!item[2]).length:(Number(count.textContent)||0);
     count.textContent=String(base+pending.length);if(!pending.length)return;
     list.querySelectorAll('p').forEach(p=>{if(p.textContent.indexOf('Nothing here yet')>=0)p.remove();});
     pending.forEach(item=>{
@@ -131,15 +190,37 @@
       row.append(copy,button);list.append(row);
     });
   }
-  function save(){window.saveData('f_open_later',capsules);render();window.renderAll();}
+  async function save(item){
+    let next=capsules.filter(other=>other.id!==item.id);next.unshift(item);
+    if(window.db){
+      const ref=window.db.collection('usapp').doc('state');
+      next=await window.db.runTransaction(async tx=>{
+        const doc=await tx.get(ref);
+        const remote=doc.exists&&Array.isArray(doc.data().f_open_later)?doc.data().f_open_later.slice():[];
+        const index=remote.findIndex(other=>other&&other.id===item.id);
+        const previous=index>=0?remote[index]:null;
+        const updated={...item};
+        if(previous&&previous.readAt&&!updated.readAt)updated.readAt=previous.readAt;
+        if(index>=0)remote[index]=updated;else remote.unshift(updated);
+        tx.set(ref,{f_open_later:remote},{merge:true});
+        return remote;
+      });
+    }
+    capsules=next;window.sv('f_open_later',capsules);render();window.renderAll();
+  }
   function reconcile(remote){
-    const fromServer=Array.isArray(remote)?remote.map(item=>item&&item.id===seed.id?seed:item):[];
-    const merged=fromServer.slice();
-    capsules.forEach(item=>{if(item&&!merged.some(other=>other&&other.id===item.id))merged.push(item);});
-    if(!merged.some(item=>item&&item.id===seed.id))merged.unshift(seed);
-    const changed=JSON.stringify(merged)!==JSON.stringify(fromServer);
+    removeRetired(remote);
+    const merged=Array.isArray(remote)?remote.filter(item=>item&&!retiredIds.has(item.id)):[];
+    capsules.forEach(item=>{
+      if(!item)return;
+      const index=merged.findIndex(other=>other&&other.id===item.id);
+      if(index<0)merged.push(item);
+      else {
+        if(item.readAt&&!merged[index].readAt)merged[index]={...merged[index],readAt:item.readAt};
+        if(item.openedAt&&!merged[index].openedAt)merged[index]={...merged[index],openedAt:item.openedAt};
+      }
+    });
     capsules=merged;window.sv('f_open_later',capsules);render();
-    if(changed&&window.db)window.db.collection('usapp').doc('state').set({f_open_later:capsules},{merge:true}).catch(()=>{});
   }
 
   const baseRender=window.renderAll;
@@ -171,7 +252,26 @@
   }
 
   const unlock=byId('ol-unlock');if(unlock)unlock.value=defaultUnlock();
-  byId('ol-teaser-button').onclick=()=>{const section=byId('open-later-section');if(section){section.open=true;section.scrollIntoView({behavior:'smooth',block:'start'});}};
+  const draftKey='open-later-compose-draft-v1';
+  const draftFields=['ol-title','ol-kind','ol-message','ol-link','ol-link-label','ol-unlock'];
+  const draft=window.ld(draftKey,{});
+  draftFields.forEach(id=>{
+    const field=byId(id);if(!field)return;
+    if(typeof draft[id]==='string')field.value=draft[id];
+    field.addEventListener('input',()=>{
+      const values={};
+      draftFields.forEach(key=>{const input=byId(key);if(input)values[key]=input.value;});
+      window.sv(draftKey,values);
+    });
+  });
+  byId('ol-teaser-button').onclick=()=>{
+    const section=byId('open-later-section');if(!section)return;
+    const unread=capsules.filter(item=>!item.readAt);
+    const ready=unread.filter(item=>!isPending(item)).sort((a,b)=>Date.parse(b.createdAt||0)-Date.parse(a.createdAt||0));
+    section.open=true;
+    if(ready.length){reveal(ready[0]);const card=Array.from(byId('open-later-capsules').children).find(el=>el.dataset.capsuleId===ready[0].id);(card||section).scrollIntoView({behavior:'smooth',block:'start'});}
+    else section.scrollIntoView({behavior:'smooth',block:'start'});
+  };
   byId('ol-seal').onclick=async function(){
     const button=byId('ol-seal'),title=byId('ol-title').value.trim(),message=byId('ol-message').value.trim();
     const files=Array.from(byId('ol-files').files||[]),linkRaw=byId('ol-link').value.trim(),link=parseLink(linkRaw);
@@ -190,13 +290,17 @@
         attachments.push(await uploadOpenLaterFile(files[i]));
       }
       if(link)attachments.push({name:byId('ol-link-label').value.trim()||link,kind:byId('ol-kind').value,url:link,mimeType:'text/uri-list',source:'link'});
-      capsules.unshift({id:'capsule-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),title,kind:byId('ol-kind').value,message,attachments,createdAt:new Date().toISOString(),unlockAt:date.toISOString()});
-      save();byId('ol-title').value='';byId('ol-message').value='';byId('ol-files').value='';byId('ol-link').value='';byId('ol-link-label').value='';byId('ol-status').textContent='Sealed for '+when(date.toISOString())+'.';
+      const item={id:'capsule-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),title,kind:byId('ol-kind').value,message,attachments,createdAt:new Date().toISOString(),unlockAt:date.toISOString()};
+      await save(item);try{localStorage.removeItem(draftKey);}catch(e){}
+      byId('ol-title').value='';byId('ol-message').value='';byId('ol-files').value='';byId('ol-link').value='';byId('ol-link-label').value='';byId('ol-status').textContent='Sealed for '+when(date.toISOString())+'.';
     }catch(error){byId('ol-status').textContent='Could not seal this capsule: '+(error.message||'Please try again.');}
     finally{button.disabled=false;}
   };
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();});
-  setInterval(render,30000);
+  setInterval(()=>{
+    const locks=capsules.map(item=>item.id+':'+isPending(item)).join('|');
+    if(locks!==lastLocks)render();
+  },30000);
   setInterval(updateTeaser,1000);
   render();window.renderAll();
 })();
