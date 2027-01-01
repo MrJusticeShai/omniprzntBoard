@@ -63,3 +63,11 @@
 #ol-read-list details{box-shadow:none;border:1px dashed var(--soft)}
 #ol-read-list p{padding:0 12px;line-height:1.6}
 .ol-card.ol-new-year{border-color:#d5ad57;background:linear-gradient(135deg,var(--card),#c99b3824);box-shadow:0 4px 18px #d5ad5726}
+.ol-detail{box-sizing:border-box;width:min(760px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 32px);margin:auto;padding:clamp(16px,4vw,32px);overflow:auto;border:1px solid var(--soft);border-radius:20px;background:var(--card);color:var(--ink);box-shadow:0 16px 64px #26131d40}
+.ol-detail::backdrop{background:#24152099}
+.ol-detail header{display:grid;gap:14px;position:static;background:transparent;padding:0;margin:0;border:0}
+.ol-detail header button{justify-self:start}
+.ol-detail h2{margin:0;overflow-wrap:anywhere}
+.ol-detail .ol-card-content{margin-top:16px}
+.ol-detail .ol-card-content p{font-family:Georgia,"Times New Roman",serif;font-size:1.05rem;line-height:1.75}
+#ol-read-list button{text-align:left;justify-self:start}

@@ -31,7 +31,10 @@ test('read capsules leave the banner and remain in keepsakes after reload', asyn
   await expect(page.locator('#open-later-teaser')).toBeHidden();
   await page.locator('#open-later-section > summary').click();
   await page.locator('#ol-read-archive > summary').click();
-  await expect(page.locator('#ol-read-list summary')).toHaveText('A note');
+  await expect(page.locator('#ol-read-list button')).toHaveText('A note');
+  await page.locator('#ol-read-list button').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('Hello')).toBeVisible();
 });
 test('empty discovery snapshot retains a saved note', async ({page}) => {
   await openBoard(page);
@@ -43,23 +46,24 @@ test('empty discovery snapshot retains a saved note', async ({page}) => {
   await page.locator('#get-to-know-me > summary').click();
   await expect(page.locator('#dnotes-cards')).toContainText('A saved answer');
 });
-test('an illustrated film plays, seeks and replays inside a capsule', async ({page}) => {
+test('capsules open in their own view and retired films stay removed', async ({page}) => {
   await openBoard(page);
   await page.evaluate(()=>{
     localStorage.setItem('f_open_later',JSON.stringify([{
-      id:'film-test',title:'A film',kind:'Animated film',unlockAt:'2020-01-01T00:00:00Z',
-      film:{type:'moments-film',scenes:[{title:'First scene',caption:'One'},{title:'Second scene',caption:'Two'}]}
+      id:'togetherapart-other-film-20270101',title:'Removed film',unlockAt:'2020-01-01T00:00:00Z'
+    },{
+      id:'view-test',title:'A letter',kind:'Love letter',message:'Dear you',
+      unlockAt:'2020-01-01T00:00:00Z'
     }]));
   });
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('#open-later-section > summary').click();
+  await expect(page.locator('#open-later-count')).toHaveText('1');
+  await expect(page.getByText('Removed film')).toHaveCount(0);
   await page.getByRole('button',{name:'💌 Open capsule'}).click();
-  const film=page.locator('.story-film');
-  await expect(film.locator('.film-title')).toHaveText('First scene');
-  await film.getByRole('button',{name:'▶ Play film'}).click();
-  await film.getByRole('button',{name:'Ⅱ Pause'}).click();
-  await film.getByLabel('Film position').fill('10000');
-  await expect(film.locator('.film-title')).toHaveText('Second scene');
-  await film.getByRole('button',{name:'↺ Replay'}).click();
-  await expect(film.locator('.film-title')).toHaveText('First scene');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('Dear you')).toBeVisible();
+  await expect(page).toHaveURL(/#open-later\/view-test$/);
+  await page.getByRole('button',{name:'← Back to board'}).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });

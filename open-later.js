@@ -3,8 +3,15 @@
   const opened=new Set();
   let capsules=window.ld('f_open_later',[]);
   if(!Array.isArray(capsules))capsules=[];
-  const retiredIds=new Set(['new-year-2027-note','togetherapart-love-letter-20270101','our-story-starlight-film-v1']);
-  capsules=capsules.filter(item=>item&&!retiredIds.has(item.id));
+  const retiredIds=new Set(['new-year-2027-note','togetherapart-love-letter-20270101','our-story-starlight-film-v1','togetherapart-other-film-20270101']);
+  function currentCapsules(items){
+    const seen=new Set();
+    return (Array.isArray(items)?items:[]).filter(item=>{
+      if(!item||!item.id||retiredIds.has(item.id)||seen.has(item.id))return false;
+      seen.add(item.id);return true;
+    });
+  }
+  capsules=currentCapsules(capsules);
   window.sv('f_open_later',capsules);
 
   const byId=id=>document.getElementById(id);
@@ -65,9 +72,7 @@
     if(mime.startsWith('audio/')||kind==='voice note'||/\.(mp3|m4a|wav|ogg|aac|flac)$/.test(path)){
       const media=document.createElement('audio');media.controls=true;media.preload='metadata';media.src=url;return media;
     }
-    if(mime.startsWith('video/')||kind==='video'||/\.(mp4|webm|mov|m4v)$/.test(path)){
-      const media=document.createElement('video');media.controls=true;media.playsInline=true;media.preload='metadata';media.src=url;return media;
-    }
+    // Open video attachments separately so playback cannot disrupt the board.
     const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open '+(attachment.name||kind||'attachment');link.className='ol-file-link';return link;
   }
   function renderAttachments(parent,item){
@@ -97,8 +102,65 @@
         }).catch(()=>{});
       }
     }
-    render();
+    render();showDetail(item);
   }
+  const detail=document.createElement('dialog');
+  detail.className='ol-detail';
+  document.body.appendChild(detail);
+  let detailId=null, detailPreviousHash='';
+  const detailPrefix='#open-later/';
+  function detailRoute(){
+    if(!location.hash.startsWith(detailPrefix))return null;
+    try{return decodeURIComponent(location.hash.slice(detailPrefix.length));}catch(e){return null;}
+  }
+  function closeDetail(){
+    if(detail.open)detail.close();
+    detailId=null;
+    if(detailRoute())history.replaceState(history.state,'',location.pathname+location.search+detailPreviousHash);
+  }
+  detail.addEventListener('cancel',event=>{event.preventDefault();closeDetail();});
+  function showDetail(item,fromRoute=false){
+    if(!item||isPending(item))return;
+    if(!fromRoute&&detailRoute()!==item.id){
+      detailPreviousHash=location.hash;
+      history.pushState(history.state,'',detailPrefix+encodeURIComponent(item.id));
+    }
+    detailId=item.id;
+    detail.replaceChildren();
+    const header=document.createElement('header'),heading=document.createElement('h2'),back=document.createElement('button');
+    heading.textContent=item.title||'A little something';heading.id='ol-detail-title';
+    detail.setAttribute('aria-labelledby',heading.id);
+    back.type='button';back.textContent='← Back to board';back.onclick=closeDetail;
+    header.append(back,heading);detail.append(header);
+    const content=document.createElement('div');content.className='ol-card-content';
+    const attachments=renderAttachments(content,item);
+    const letterKind=/love letter|letter|love note/.test((item.kind||'').toLowerCase());
+    const hasImage=attachments&&attachments.some(a=>/^image\//.test(a.mimeType||'')||/\.(png|jpe?g|webp|gif|svg)(?:\?|$)/i.test(a.url||''));
+    if(item.message&&letterKind&&hasImage){
+      const transcript=document.createElement('details'),summary=document.createElement('summary'),message=document.createElement('p');
+      transcript.className='ol-transcript';summary.textContent='Read the letter';message.textContent=item.message;
+      transcript.append(summary,message);content.append(transcript);
+    }else if(item.message){
+      const message=document.createElement('p');message.textContent=item.message;content.append(message);
+    }
+    if(!item.readAt){
+      const done=document.createElement('button');done.type='button';done.className='ol-read-btn';
+      done.textContent='Done reading ✓';done.onclick=async()=>{
+        await markRead(item,done);
+        if(capsules.find(x=>x.id===item.id)?.readAt)closeDetail();
+      };content.append(done);
+    }
+    detail.append(content);
+    if(!detail.open)detail.showModal();
+  }
+  function syncDetailRoute(){
+    const id=detailRoute();
+    if(!id){if(detail.open)detail.close();detailId=null;return;}
+    const item=capsules.find(x=>x.id===id);
+    if(item&&!isPending(item)&&detailId!==id)showDetail(item,true);
+  }
+  window.addEventListener('popstate',syncDetailRoute);
+  window.addEventListener('hashchange',syncDetailRoute);
   async function markRead(item,button){
     button.disabled=true;
     try{await save({...item,readAt:new Date().toISOString()});opened.delete(item.id);render();}
@@ -121,20 +183,6 @@
       const whenLine=document.createElement('p');whenLine.className='ol-card-when';whenLine.textContent=(locked?'Opens ':'Available since ')+when(item.unlockAt);card.append(whenLine);
       if(locked){
         const button=document.createElement('button');button.type='button';button.className='ol-open-btn';button.disabled=true;button.textContent='Opens '+when(item.unlockAt);card.append(button);
-      }else if(opened.has(item.id)){
-        const content=document.createElement('div');content.className='ol-card-content';
-        if(item.film&&typeof window.renderStoryFilm==='function') window.renderStoryFilm(content,item.film);
-        const attachments=renderAttachments(content,item);
-        const letterKind=/love letter|letter|love note/.test((item.kind||'').toLowerCase());
-        const hasLetterImage=letterKind&&attachments&&attachments.some(a=>/^image\//.test(a.mimeType||'')||/\.(png|jpe?g|webp|gif|svg)(?:\?|$)/i.test(a.url||''));
-        if(item.message&&hasLetterImage){
-          const transcript=document.createElement('details');transcript.className='ol-transcript';
-          const summary=document.createElement('summary');summary.textContent='Read the letter';
-          const message=document.createElement('p');message.textContent=item.message;transcript.append(summary,message);content.appendChild(transcript);
-        }else if(item.message){const message=document.createElement('p');message.textContent=item.message;content.appendChild(message);}
-        const done=document.createElement('button');done.type='button';done.className='ol-read-btn';
-        done.textContent='Done reading ✓';done.onclick=()=>markRead(item,done);
-        content.appendChild(done);card.appendChild(content);
       }else{
         const button=document.createElement('button');button.type='button';button.className='ol-open-btn';button.textContent='💌 Open capsule';button.onclick=()=>reveal(item);card.append(button);
       }
@@ -145,19 +193,13 @@
       const read=capsules.filter(item=>item&&item.readAt);
       archive.hidden=!read.length;archiveList.replaceChildren();
       read.forEach(item=>{
-        const entry=document.createElement('details'),label=document.createElement('summary');
-        label.textContent=item.title||'A little something';entry.appendChild(label);
-        const message=document.createElement('p');message.textContent=item.message||'';message.style.whiteSpace='pre-wrap';entry.appendChild(message);
-        if(item.film&&typeof window.renderStoryFilm==='function') {
-          entry.addEventListener('toggle',()=>{
-            if(entry.open&&!entry.querySelector('.story-film')) window.renderStoryFilm(entry,item.film);
-          });
-        }
-        renderAttachments(entry,item);archiveList.appendChild(entry);
+        const entry=document.createElement('button');entry.type='button';
+        entry.textContent=item.title||'A little something';entry.onclick=()=>showDetail(item);archiveList.appendChild(entry);
       });
     }
     renderIncoming();
     updateTeaser();
+    syncDetailRoute();
   }
   function renderIncoming(){
     const list=byId('inc'),count=byId('ninc');if(!list||!count)return;
@@ -193,17 +235,8 @@
     capsules=next;window.sv('f_open_later',capsules);render();window.renderAll();
   }
   function reconcile(remote){
-    const merged=Array.isArray(remote)?remote.filter(item=>item&&!retiredIds.has(item.id)):[];
-    capsules.forEach(item=>{
-      if(!item)return;
-      const index=merged.findIndex(other=>other&&other.id===item.id);
-      if(index<0)merged.push(item);
-      else {
-        if(item.readAt&&!merged[index].readAt)merged[index]={...merged[index],readAt:item.readAt};
-        if(item.openedAt&&!merged[index].openedAt)merged[index]={...merged[index],openedAt:item.openedAt};
-      }
-    });
-    capsules=merged;window.sv('f_open_later',capsules);render();
+    if(!Array.isArray(remote))return;
+    capsules=currentCapsules(remote);window.sv('f_open_later',capsules);render();
   }
 
   const baseRender=window.renderAll;
