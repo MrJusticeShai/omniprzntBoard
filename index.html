@@ -1133,7 +1133,9 @@ function onDataChanged(callback) {
   if (!db) return;
   fbUnsub.state = db.collection('usapp').doc('state').onSnapshot(function(doc){
     if (!doc.exists) {
-      seedDefaults();
+      // Never create an empty cloud board automatically. A missing document
+      // may be temporary or may need recovery from a local backup.
+      setSync('off', 'Board missing · check backup');
       return;
     }
     setSync('on', 'live ✓ ' + new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'}));
@@ -1145,34 +1147,6 @@ function onDataChanged(callback) {
     db = null;
     renderAll(); wheel(); showQ(true);
   });
-}
-
-// Seed all original hardcoded data into Firestore (runs once when DB is empty)
-function seedDefaults() {
-  if (!db) return;
-  var seed = {
-    ol2: [{n:"First date",t:"Milestone",d:1},{n:"Phone call",t:"Milestone",d:1},{n:"Start the Date Spinner",t:"To-do",d:0},{n:"30-minute lunch",t:"Date",d:0},{n:"First walk / hike / cycle",t:"Date",d:0},{n:"Pick our first book to read together",t:"Book",d:0},{n:"Go on a hike",t:"Adventure",d:0},{n:"Go cycling together",t:"Adventure",d:0},{n:"Bowling",t:"Adventure",d:0},{n:"Bouncing / trampoline park",t:"Adventure",d:0},{n:"Go-karting",t:"Adventure",d:0},{n:"Quad biking",t:"Adventure",d:0},{n:"Aquarium",t:"Adventure",d:0},{n:"Escape room",t:"Adventure",d:0},{n:"Karaoke night",t:"Adventure",d:0},{n:"Picnic with books",t:"Adventure",d:0},{n:"Cook a meal together",t:"Adventure",d:0},{n:"Sunset somewhere beautiful",t:"Adventure",d:0},{n:"Our first trip together",t:"Trip",d:0},{n:"Nature day trip",t:"Trip",d:0},{n:"Surprise weekend",t:"Trip",d:0}],
-    ideas: ["Walk + ice cream","Coffee + board game","30-minute lunch","Cook together","Read side by side","Storytime","Karaoke","Bowling","Go-karting","Escape room","Aquarium","Hike with a view","Cycle + picnic","Sunset + playlists","Trivia night","Mystery date"],
-    qi: 0,
-    f_book: "",
-    f_booknotes: "",
-    f_dnotes: [],
-    f_journal: [],
-    f_moments: [],
-    f_books: [],
-    f_weekly: "",
-    f_topics: [{a:"Family structure",b:"In progress",c:"Childhood memories"},{a:"Religion and beliefs",b:"In progress",c:"How beliefs show up daily"},{a:"Past relationships",b:"In progress",c:"Lessons and growth"},{a:"Future ambitions",b:"In progress",c:"What success means to her"},{a:"Reading",b:"In progress",c:"Favourite books and genres"},{a:"Romance and affection",b:"In progress",c:"Little gestures that matter"},{a:"Conflict and repair",b:"In progress",c:"How we repair after disagreements"},{a:"Travel and adventure",b:"In progress",c:"Dream destinations"},{a:"Humour and playfulness",b:"In progress",c:"This-or-that rounds"}],
-    f_questions: ["What\u2019s something you wish people would take the time to discover about you, instead of assuming from first impressions?","What\u2019s a childhood experience that shaped who you\u2019ve become?","What does being genuinely loved look like in your everyday life?","What\u2019s an opinion you hold that not everyone agrees with?","What\u2019s something you\u2019ve always wanted to try but haven\u2019t had the chance to?","What makes you feel emotionally safe with another person?","If we spent a whole day together with no itinerary, what would you hope happens?","If you had a Saturday with zero obligations, how would you spend it?","What would a genuinely fulfilling life look like to you at 40?","Would you rather someone make you laugh uncontrollably or read your mind?"],
-    seededAt: Date.now()
-  };
-  var ref = db.collection('usapp').doc('state');
-  db.runTransaction(function(tx) {
-    return tx.get(ref).then(function(doc) {
-      // Another tab may have created the document since the initial read.
-      if (!doc.exists) tx.set(ref, seed);
-    });
-  }).then(function(){console.log('Defaults checked')})
-    .catch(function(e){console.warn('Seed failed:',e)});
 }
 
 // floating hearts
@@ -1913,6 +1887,8 @@ function manualSync(){
       var total=data['ol2']?data['ol2'].length:'?';
       applySnapshot(data);
       setSync('on','✓ '+checked+'/'+total+' done');
+    } else {
+      setSync('off', 'Board missing · check backup');
     }
   }).catch(function(e){ setSync('off','err: '+(e.code||e.message||'network')); });
 }
