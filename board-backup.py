@@ -84,6 +84,20 @@ def protected_state(old, new):
                 positions[key] = len(caps)
                 caps.append(cap)
         result['f_open_later'] = caps
+    # Keep previously backed-up chapter text if a live view is incomplete.
+    prior_chapters, live_chapters = old.get('f_manuscript', []), new.get('f_manuscript', [])
+    if isinstance(prior_chapters, list) and isinstance(live_chapters, list):
+        chapters = [dict(c) for c in live_chapters if isinstance(c, dict)]
+        positions = {c.get('id'): i for i, c in enumerate(chapters) if c.get('id')}
+        for chapter in prior_chapters:
+            if not isinstance(chapter, dict) or not chapter.get('id'): continue
+            key = chapter['id']
+            if key not in positions:
+                positions[key] = len(chapters)
+                chapters.append(chapter)
+            elif not chapters[positions[key]].get('body') and chapter.get('body'):
+                chapters[positions[key]]['body'] = chapter['body']
+        result['f_manuscript'] = chapters
     return result
 
 def put_snapshot(c, source, payload):

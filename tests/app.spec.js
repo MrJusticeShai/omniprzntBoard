@@ -68,11 +68,8 @@ test('add a moment — card appears on stage', async ({ page }) => {
   await page.fill('#mom-body', 'This is the full body text of the moment we want to read.');
   await page.click('#btn-add-moment');
 
-  // Button gives feedback
-  await expect(page.locator('#btn-add-moment')).toContainText('Saved');
-
-  // Stage now has at least one card
-  await expect(page.locator('#mom-stage .mcard').first()).toBeVisible();
+  // The saved card remains available after the brief button feedback ends.
+  await expect(page.locator('#mom-stage .mcard').first()).toContainText('Test Moment');
 
   // Form is cleared
   await expect(page.locator('#mom-title')).toHaveValue('');

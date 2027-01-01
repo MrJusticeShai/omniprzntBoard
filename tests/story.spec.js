@@ -20,9 +20,19 @@ async function openApp(page) {
 }
 
 async function openSection(page, sel) {
-  const details = page.locator('details:has(' + sel + ')');
-  const isOpen = await details.evaluate(el => el.hasAttribute('open'));
-  if (!isOpen) await details.locator('summary').click();
+  const target=page.locator(sel);
+  const ancestors=await target.evaluate(el=>{
+    const result=[];
+    for(let p=el.closest('details');p;p=p.parentElement?.closest('details')){
+      if(!p.id)throw Error('Section needs an id');
+      result.unshift(p.id);
+    }
+    return result;
+  });
+  for(const id of ancestors){
+    const details=page.locator('#'+id);
+    if(!(await details.evaluate(el=>el.open)))await details.locator(':scope > summary').click();
+  }
   await page.waitForTimeout(200);
 }
 
@@ -73,7 +83,7 @@ test('Incoming contains Adventure-type items after the merge', async ({ page }) 
 // ─────────────────────────────────────────────
 test('crossword builds from Q&A bank without any moments', async ({ page }) => {
   await openApp(page);
-  await openSection(page, '.ps-tabs');
+  await openSection(page, '#sp-tabs');
 
   // CW_QA bank is always present — empty state should never show
   await expect(page.locator('#sp-empty')).toBeHidden();
@@ -92,7 +102,7 @@ test('crossword builds from Q&A bank without any moments', async ({ page }) => {
 
 test('crossword clues are real questions (contain "?" or tell you something)', async ({ page }) => {
   await openApp(page);
-  await openSection(page, '.ps-tabs');
+  await openSection(page, '#sp-tabs');
   const firstClue = await page.locator('#cw-clues .cw-clue').first().textContent();
   // All clues come from CW_QA which are question sentences — should be > 10 chars
   expect(firstClue.length).toBeGreaterThan(10);
@@ -100,7 +110,7 @@ test('crossword clues are real questions (contain "?" or tell you something)', a
 
 test('crossword correctly checks a filled word', async ({ page }) => {
   await openApp(page);
-  await openSection(page, '.ps-tabs');
+  await openSection(page, '#sp-tabs');
 
   // Fill all cells with correct answers from cwData
   await page.evaluate(() => {
@@ -117,7 +127,7 @@ test('crossword correctly checks a filled word', async ({ page }) => {
 
 test('crossword hint reveals a letter in an unsolved word', async ({ page }) => {
   await openApp(page);
-  await openSection(page, '.ps-tabs');
+  await openSection(page, '#sp-tabs');
 
   // Count empty inputs before hint
   const emptyBefore = await page.evaluate(() =>
@@ -135,7 +145,7 @@ test('crossword hint reveals a letter in an unsolved word', async ({ page }) => 
 
 test('crossword level selector changes question set', async ({ page }) => {
   await openApp(page);
-  await openSection(page, '.ps-tabs');
+  await openSection(page, '#sp-tabs');
 
   // Start on Level 1
   await expect(page.locator('button.cw-diff.active')).toContainText('Level 1');
@@ -187,7 +197,7 @@ test('crossword clues are drawn from saved moments first', async ({ page }) => {
     { title: 'Beach sunset walk', body: 'We walked along the shore until the sunset turned the water golden, and we talked about our future plans.', date: '2025-12-01' },
     { title: 'Midnight pizza run', body: 'We drove across town for pizza at midnight and laughed the whole way home about nothing at all.', date: '2025-12-05' }
   ]);
-  await openSection(page, '.ps-tabs');
+  await openSection(page, '#sp-tabs');
 
   const clues = await page.locator('#cw-clues .cw-clue').allTextContents();
   const joined = clues.join(' ');
@@ -211,7 +221,7 @@ test('crossword clues are drawn from saved moments first', async ({ page }) => {
 // ─────────────────────────────────────────────
 test('word search finds a word when its first and last letters are tapped', async ({ page }) => {
   await openApp(page);
-  await openSection(page, '.ps-tabs');  // open Play Space
+  await openSection(page, '#sp-tabs');  // open Play Space
   await page.click('#sp-tab-ws');
   await page.waitForTimeout(400);
 

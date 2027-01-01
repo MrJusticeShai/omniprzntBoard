@@ -6,7 +6,6 @@ test('import preserves existing moments and the order of recovered entries', asy
   await page.getByLabel('Your name').fill('Justice');
   await page.getByRole('button', {name:'Come in'}).click();
   await page.locator('details:has(#mom-stage) > summary').click();
-  await page.getByText('Moment backups and recovery').click();
   await page.locator('#mom-recovery-file').setInputFiles({
     name:'moments.json',mimeType:'application/json',
     buffer:Buffer.from(JSON.stringify([

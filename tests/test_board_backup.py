@@ -10,6 +10,11 @@ backup = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(backup)
 
 class BackupTests(unittest.TestCase):
+    def test_manuscript_text_survives_an_incomplete_live_view(self):
+        old = {'f_manuscript':[{'id':'one', 'body':'First'}, {'id':'two', 'body':'Second'}]}
+        live = {'f_manuscript':[{'id':'one', 'body':''}]}
+        self.assertEqual(backup.protected_state(old, live)['f_manuscript'], old['f_manuscript'])
+
     def test_discovery_and_read_capsules_survive_empty_live_state(self):
         old = {'f_dnotes':['first', 'second'], 'f_open_later':[{'id':'a', 'readAt':'yesterday'}]}
         live = {'f_dnotes':['', 'updated'], 'f_open_later':[{'id':'a', 'title':'A'}]}

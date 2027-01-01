@@ -234,6 +234,9 @@ On the way down, Mira carried the empty basket and Eli carried the oil tin. They
   }
   window.addEventListener('online',syncReads);
   if(reads.length||Object.keys(bookmarks).length)scheduleSync();
+  if(typeof db!=='undefined'&&db)db.collection('usapp').doc('state').get().then(doc=>{
+    if(doc.exists){const data=doc.data();window.applyGoodnightSnapshot(data[key],data[pageKey]);}
+  }).catch(()=>{});
   list.addEventListener('click',event=>{
     const b=event.target.closest('[data-gn]');if(!b)return;
     status='';
