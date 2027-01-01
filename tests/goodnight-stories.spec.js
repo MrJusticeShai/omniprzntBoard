@@ -19,17 +19,19 @@ test('stories open, remember completion and retain the old reading shelf',async(
   await section.locator(':scope > summary').click();
   await expect(section.locator('.gn-card')).toHaveCount(6);
   await section.getByRole('button',{name:/Mira and the Garden of Midnight/}).click();
-  await expect(section.getByRole('heading',{name:'Mira and the Garden of Midnight'})).toBeVisible();
-  await expect(section.locator('.gn-page svg')).toBeVisible();
-  await section.getByRole('button',{name:'Turn page →'}).click();
-  await expect(section.getByText(/Page 2 of/)).toBeVisible();
-  await section.getByRole('button',{name:'← Previous'}).click();
-  while(await section.getByRole('button',{name:'Turn page →'}).isVisible()){
-    await section.getByRole('button',{name:'Turn page →'}).click();
+  const reader=page.getByRole('dialog',{name:'Mira and the Garden of Midnight'});
+  await expect(reader).toBeVisible();
+  await expect(reader.locator('.gn-page svg')).toBeVisible();
+  await reader.getByRole('button',{name:'Turn page →'}).click();
+  await expect(reader.getByText(/Page 2 of/)).toBeVisible();
+  await reader.getByRole('button',{name:'← Previous'}).click();
+  while(await reader.getByRole('button',{name:'Turn page →'}).isVisible()){
+    await reader.getByRole('button',{name:'Turn page →'}).click();
   }
-  await section.getByRole('button',{name:'Finish tale ♥'}).click();
-  await expect(section.getByRole('button',{name:'Read ✓'})).toBeVisible();
-  await section.getByRole('button',{name:'← Story shelf'}).click();
+  await reader.getByRole('button',{name:'Finish tale ♥'}).click();
+  await expect(reader.getByRole('button',{name:'Read ✓'})).toBeVisible();
+  await reader.getByRole('button',{name:'← Story shelf'}).click();
+  await expect(reader).toBeHidden();
   await page.reload({waitUntil:'domcontentloaded'});
   await section.locator(':scope > summary').click();
   await expect(section.getByRole('button',{name:/Mira and the Garden of Midnight.*Read/})).toBeVisible();

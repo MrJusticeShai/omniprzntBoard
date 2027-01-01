@@ -131,6 +131,14 @@ On the way down, Mira carried the empty basket and Eli carried the oil tin. They
   const key='f_goodnight_reads', pageKey='f_goodnight_pages';
   const list=document.getElementById('gn-library');
   if(!list)return;
+  const reader=document.createElement('dialog');
+  reader.className='gn-full-reader';
+  reader.setAttribute('aria-labelledby','gn-reader-title');
+  const readerHost=document.createElement('div');
+  readerHost.className='gn-reader-inner';
+  reader.appendChild(readerHost);
+  document.body.appendChild(reader);
+  let opener=null;
   let reads=Array.isArray(ld(key,[]))?ld(key,[]):[];
   let bookmarks=ld(pageKey,{})||{}, active=null, page=0, status='', syncing=false, retry=null;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -157,9 +165,10 @@ On the way down, Mira carried the empty basket and Eli carried the oil tin. They
     const story=stories.find(s=>s.id===active);
     if(story){
       const pages=pageLists[story.id];page=Math.min(Math.max(0,page),pages.length-1);
-      list.innerHTML='<div class="gn-reader"><button type="button" data-gn="back" class="gn-back">← Story shelf</button>'+
+      readerHost.innerHTML='<div class="gn-reader"><div class="gn-reader-toolbar"><button type="button" data-gn="back" class="gn-back">← Story shelf</button>'+
+        (document.fullscreenEnabled?'<button type="button" data-gn="fullscreen">'+(document.fullscreenElement===reader?'Exit full screen':'Full screen')+'</button>':'')+'</div>'+
         '<div class="gn-book"><div class="gn-page">'+(page===0?art(story.id):'')+
-        '<p class="gn-eyebrow">'+esc(story.theme)+'</p><h3 tabindex="-1">'+esc(story.title)+'</h3>'+
+        '<p class="gn-eyebrow">'+esc(story.theme)+'</p><h3 id="gn-reader-title" tabindex="-1">'+esc(story.title)+'</h3>'+
         pages[page].map(p=>'<p class="gn-prose">'+esc(p)+'</p>').join('')+
         '<div class="gn-end">'+(page===pages.length-1?'✦ The end ✦':'✦')+'</div></div></div>'+
         '<div class="gn-pagination"><button type="button" data-gn="prev" '+(page===0?'disabled':'')+'>← Previous</button>'+
@@ -173,8 +182,19 @@ On the way down, Mira carried the empty basket and Eli carried the oil tin. They
           '<strong>'+esc(s.title)+'</strong><small>'+esc(s.theme)+(reads.includes(s.id)?' · Read ✓':'')+'</small></button>').join('')+'</div>';
     }
     const message=document.createElement('p');message.className='gn-status';
-    message.setAttribute('role','status');message.textContent=status;list.appendChild(message);
+    message.setAttribute('role','status');message.textContent=status;(story?readerHost:list).appendChild(message);
   }
+  function closeReader(){
+    if(document.fullscreenElement===reader)document.exitFullscreen().catch(()=>{});
+    if(reader.open)reader.close();
+    active=null;render();
+    if(opener)list.querySelector('[data-id="'+opener+'"]')?.focus();
+  }
+  reader.addEventListener('cancel',event=>{event.preventDefault();closeReader();});
+  document.addEventListener('fullscreenchange',()=>{
+    const button=readerHost.querySelector('[data-gn="fullscreen"]');
+    if(button)button.textContent=document.fullscreenElement===reader?'Exit full screen':'Full screen';
+  });
   function mergePages(a,b){
     const result={...a};
     if(b&&typeof b==='object')stories.forEach(s=>{
@@ -211,7 +231,7 @@ On the way down, Mira carried the empty basket and Eli carried the oil tin. They
       if(JSON.stringify(savedPages)!==JSON.stringify(bookmarks))scheduleSync(1000);
     }catch{status='Bookmark saved on this device. Shared sync is waiting.';scheduleSync();}
     syncing=false;
-    const message=list.querySelector('.gn-status');if(message)message.textContent=status;
+    const message=(active?readerHost:list).querySelector('.gn-status');if(message)message.textContent=status;
   }
   function remember(){
     if(!active)return;
@@ -221,35 +241,47 @@ On the way down, Mira carried the empty basket and Eli carried the oil tin. They
   function turn(direction){
     const story=stories.find(s=>s.id===active);if(!story)return;
     const next=page+direction;if(next<0||next>=pageLists[active].length)return;
-    const old=list.querySelector('.gn-page')?.cloneNode(true);
+    const old=readerHost.querySelector('.gn-page')?.cloneNode(true);
     page=next;remember();render();
+    reader.scrollTop=0;
     if(old&&!reduced){
       old.classList.add('gn-turn-leaf',direction>0?'gn-turn-forward':'gn-turn-back');
       old.setAttribute('aria-hidden','true');old.inert=true;
-      list.querySelector('.gn-book').appendChild(old);
+      readerHost.querySelector('.gn-book').appendChild(old);
       old.addEventListener('animationend',()=>old.remove(),{once:true});
       setTimeout(()=>old.remove(),800);
     }
-    list.querySelector('h3')?.focus({preventScroll:true});
+    readerHost.querySelector('h3')?.focus({preventScroll:true});
   }
   window.addEventListener('online',syncReads);
   if(reads.length||Object.keys(bookmarks).length)scheduleSync();
   if(typeof db!=='undefined'&&db)db.collection('usapp').doc('state').get().then(doc=>{
     if(doc.exists){const data=doc.data();window.applyGoodnightSnapshot(data[key],data[pageKey]);}
   }).catch(()=>{});
-  list.addEventListener('click',event=>{
+  function handleClick(event){
     const b=event.target.closest('[data-gn]');if(!b)return;
     status='';
-    if(b.dataset.gn==='open'){active=b.dataset.id;page=bookmarks[active]?.page||0;render();return;}
-    if(b.dataset.gn==='back'){active=null;render();return;}
+    if(b.dataset.gn==='open'){
+      opener=b.dataset.id;active=opener;page=bookmarks[active]?.page||0;render();
+      if(!reader.open)reader.showModal();
+      reader.scrollTop=0;readerHost.querySelector('h3')?.focus({preventScroll:true});return;
+    }
+    if(b.dataset.gn==='back'){closeReader();return;}
+    if(b.dataset.gn==='fullscreen'){
+      if(document.fullscreenElement===reader)document.exitFullscreen().catch(()=>{});
+      else reader.requestFullscreen().catch(()=>{});
+      return;
+    }
     if(b.dataset.gn==='prev'){turn(-1);return;}
     if(b.dataset.gn==='forward'){turn(1);return;}
     if(b.dataset.gn==='finish'){
       reads=union(reads,[active]);sv(key,reads);status='Finished tale saved on this device.';
       render();syncReads();
     }
-  });
-  list.addEventListener('keydown',event=>{
+  }
+  list.addEventListener('click',handleClick);
+  readerHost.addEventListener('click',handleClick);
+  readerHost.addEventListener('keydown',event=>{
     if(!active)return;
     if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();turn(event.key==='ArrowRight'?1:-1);}
   });
