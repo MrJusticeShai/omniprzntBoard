@@ -487,6 +487,13 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
   <p class="sub">Babyydiamond · beautifulGirl · thabyBear</p>
   <button id="theme-btn" class="ghost-btn" type="button" title="Switch theme">☀️</button>
 </div>
+<section id="local-backup-panel" style="max-width:900px;margin:12px auto;padding:12px;border:1px solid var(--soft);border-radius:14px">
+  <strong>Private local backup</strong>
+  <p id="local-backup-status" role="status" style="margin:6px 0;color:var(--mute)">Open the local board to compare and back up your live entries on this PC.</p>
+  <button type="button" id="local-backup-sync" hidden>Compare and back up now</button>
+  <a id="local-backup-open" href="http://127.0.0.1:3000/" target="_blank" rel="noopener">Open local backup board</a>
+  <small id="local-backup-help"> Start it with <code>npm start</code> in the board folder if it is not running.</small>
+</section>
 <section class="ol-teaser" id="open-later-teaser" aria-label="A sealed surprise countdown">
   <div class="ol-teaser-mark" aria-hidden="true">💌</div>
   <div class="ol-teaser-copy">
@@ -1025,6 +1032,10 @@ var pendingWrites = 0; // count of in-flight Firestore writes
 var queuedSnapshot = null; // last snapshot received while writes were in flight
 var lastWriteAt = 0; // timestamp of last completed write, poll skips for 4s after
 
+function jsonByteLength(value) {
+  var text = JSON.stringify(value);
+  return typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(text).length : text.length * 3;
+}
 // Keep a recovery copy before replacing a nonempty moments cache.
 function backupMoments(items) {
   if (!Array.isArray(items) || !items.length) return;
@@ -1034,7 +1045,9 @@ function backupMoments(items) {
     var serialized = JSON.stringify(items);
     if (!history.length || JSON.stringify(history[history.length - 1].items) !== serialized) {
       history.push({ savedAt: new Date().toISOString(), items: items });
-      localStorage.setItem('f_moments_history', JSON.stringify(history.slice(-30)));
+      // Keep the first recovery copy and the newest versions within storage limits.
+      while (history.length > 1 && (history.length > 30 || jsonByteLength(history) > 600000)) history.splice(1, 1);
+      localStorage.setItem('f_moments_history', JSON.stringify(history));
     }
   } catch(e) { console.warn('Moment backup failed:', e); }
 }
@@ -1078,11 +1091,11 @@ function saveData(key, value, changedMoment) {
             // Retain earlier versions in the same document for recovery on another device.
             var history = Array.isArray(data.f_moments_backups) ? data.f_moments_backups.slice() : [];
             [remote, next].forEach(function(items) {
-              if (!items.length || JSON.stringify(items).length > 75000) return;
+              if (!items.length || jsonByteLength(items) > 250000) return;
               if (history.length && JSON.stringify(history[history.length - 1].items) === JSON.stringify(items)) return;
               history.push({savedAt: new Date().toISOString(), items: items});
             });
-            while (history.length > 10 || JSON.stringify(history).length > 150000) history.shift();
+            while (history.length > 1 && (history.length > 10 || jsonByteLength(history) > 450000)) history.splice(1, 1);
             patch.f_moments_backups = history;
             tx.set(ref, patch, {merge:true});
           });
@@ -1171,23 +1184,9 @@ s.style.animationDuration=(10+Math.random()*14)+'s';s.style.animationDelay=(-Mat
 // one list for everything: incoming / done sync
 var TYPES=["Date","Adventure","Trip","To-do","Milestone"];
 var DEF=[["First date","Milestone",1],["Phone call","Milestone",1],["Start the Date Spinner","To-do",0],["30-minute lunch","Date",0],["First walk / hike / cycle","Date",0],["Go on a hike","Adventure",0],["Go cycling together","Adventure",0],["Bowling","Adventure",0],["Bouncing / trampoline park","Adventure",0],["Go-karting","Adventure",0],["Quad biking","Adventure",0],["Aquarium","Adventure",0],["Escape room","Adventure",0],["Karaoke night","Adventure",0],["Picnic with books","Adventure",0],["Cook a meal together","Adventure",0],["Sunset somewhere beautiful","Adventure",0],["Truth","Adventure",0],["Open Air — Spider-Man","Adventure",0],["Open Air — Romeo + Juliet","Adventure",0],["Open Air — The Great Gatsby","Adventure",0],["Spa day","Adventure",0],["Jazz at Kloof House","Adventure",0],["Ocean Basket","Date",0],["Our first trip together","Trip",0],["Nature day trip","Trip",0],["Surprise weekend","Trip",0]];
-var ol=ld('ol2',null)||DEF;
-// Strip legacy Book-type entries and any garbage 'on' entries
-var olBefore=JSON.stringify(ol);
-ol=ol.filter(function(it){ return it[1]!=='Book' && it[0]!=='on' && it[0].trim()!==''; });
-// Names of default items the user deliberately deleted — never re-merge these
-var removed=ld('ol_removed',[]);
-var removedNames=removed.map(function(n){return n.toLowerCase();});
-// Merge any new DEF items not already in ol (by name), skipping deliberately removed ones
-var olNames=ol.map(function(it){return it[0].toLowerCase();});
-DEF.forEach(function(it){
-  var nm=it[0].toLowerCase();
-  if(olNames.indexOf(nm)!==-1) return;         // already present
-  if(removedNames.indexOf(nm)!==-1) return;    // deliberately deleted — don't resurrect
-  ol.push(it);
-});
-// Only save if something changed
-if(JSON.stringify(ol)!==olBefore){ sv('ol2',ol); } // Do not publish defaults before the cloud state loads.
+// Keep the saved checklist exactly as it was. Defaults are only for a new board.
+var ol = ld('ol2', null);
+if (!Array.isArray(ol)) ol = DEF.map(function(row){ return row.slice(); });
 function mkRow(it,i){var l=document.createElement('div');l.className='item'+(it[2]?' done':'');
 var cb=document.createElement('input');cb.type='checkbox';cb.checked=!!it[2];
 cb.onclick=function(e){e.stopPropagation()};
@@ -1818,9 +1817,10 @@ function applySnapshot(data){
     ol=data['ol2'].map(function(it){
       return Array.isArray(it) ? it : [it.n||'', it.t||'Date', it.d||0, it.dt||''];
     });
+    sv('ol2', ol);
     renderAll();
   }
-  if(data['ideas']){ideas=data['ideas'];wheel();renderIdeas();}
+  if(data['ideas']){ideas=data['ideas'];sv('ideas',ideas);wheel();renderIdeas();}
   if(typeof data['qi']!=='undefined' && data['qi'] !== qi){qi=data['qi'];showQ()}
   if(data['f_topics']){
     tt=data['f_topics'].map(function(r){ return Array.isArray(r)?r:[r.a||'',r.b||'',r.c||'']; });
@@ -2684,6 +2684,9 @@ function cFull(pid){return cPhotoUrl(pid,'c_limit,w_1600,q_auto,f_auto')}
 // Retry transient image failures, then try the original upload.
 function loadGalleryImage(img, pid, full) {
   var urls = [full ? cFull(pid) : cThumb(pid), cPhotoUrl(pid, ''), full ? cThumb(pid) : cFull(pid)];
+  if (location.protocol === 'http:' && ['localhost','127.0.0.1'].includes(location.hostname)) {
+    urls.unshift('/api/backup/photo?publicId=' + encodeURIComponent(pid));
+  }
   var attempt = 0, loadId = (img._galleryLoadId || 0) + 1;
   img._galleryLoadId = loadId;
   img.onerror = function() {
@@ -4620,6 +4623,42 @@ function wsTap(el){
     try{sessionStorage.setItem('usapp-name-handshake-v1','passed')}catch(e){}
     status.textContent='You’re in.';document.documentElement.classList.remove('handshake-locked');field.blur();
   });
+})();
+</script>
+<script>
+(function(){
+  var local = location.protocol === 'http:' && ['localhost','127.0.0.1'].includes(location.hostname);
+  if (!local) return;
+  var button = document.getElementById('local-backup-sync');
+  var status = document.getElementById('local-backup-status');
+  button.hidden = false;
+  document.getElementById('local-backup-open').hidden = true;
+  document.getElementById('local-backup-help').hidden = true;
+  var timer;
+  async function refresh() {
+    try {
+      var response = await fetch('/api/backup/status', {cache:'no-store'});
+      var data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Backup unavailable');
+      status.textContent = (data.running ? 'Comparing and backing up… ' : '') +
+        data.moments + ' moments · ' + data.photosBackedUp + '/' + data.photosExpected +
+        ' photos · ' + data.snapshots + ' saved versions. ' +
+        (data.lastSync ? 'Last live sync ' + new Date(data.lastSync).toLocaleString() : 'Waiting for first live sync.') +
+        (data.lastError ? ' Sync failed: ' + data.lastError : '');
+      button.disabled = !!data.running;
+      clearTimeout(timer);
+      if (data.running) timer = setTimeout(refresh, 4000);
+    } catch (e) { status.textContent = 'Local backup unavailable: ' + e.message; }
+  }
+  button.addEventListener('click', async function(){
+    button.disabled = true;
+    try {
+      var response = await fetch('/api/backup/sync', {method:'POST'});
+      if (!response.ok) throw new Error('Could not start backup');
+      await refresh();
+    } catch (e) { status.textContent = e.message; button.disabled = false; }
+  });
+  refresh();
 })();
 </script>
 </body>

@@ -39,7 +39,7 @@ async function openApp(page) {
 async function openMomentsSection(page) {
   const details = page.locator('details:has(#mom-stage)');
   const isOpen = await details.evaluate(el => el.hasAttribute('open'));
-  if (!isOpen) await details.locator('summary').click();
+  if (!isOpen) await details.locator(':scope > summary').click();
   await page.waitForTimeout(200);
 }
 
