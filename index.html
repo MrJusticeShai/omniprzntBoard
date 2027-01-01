@@ -587,6 +587,13 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
   <textarea id="mom-body" placeholder="What happened, how it felt…" style="min-height:80px"></textarea>
   <div class="save-row"><button id="btn-add-moment" onclick="addMoment()">Save moment ♥</button></div>
 </div>
+<details class="moment-recovery">
+  <summary>Moment backups and recovery</summary>
+  <p>Export your moments or restore a previously exported JSON file. Restoring keeps existing entries.</p>
+  <button type="button" onclick="exportMoments()">Export moments</button>
+  <label>Restore a moments file <input type="file" id="mom-recovery-file" accept=".json,application/json"></label>
+  <p id="mom-recovery-status" role="status"></p>
+</details>
 <div id="mom-stage"></div>
 </div></details>
 
@@ -1048,11 +1055,36 @@ function saveData(key, value, changedMoment) {
       patch[key] = value;
     }
     var ref = db.collection('usapp').doc('state');
-    var operation = key === 'f_moments' && changedMoment
+    var operation = key === 'ol2' && Array.isArray(changedMoment)
       ? db.runTransaction(function(tx) {
           return tx.get(ref).then(function(doc) {
-            var remote = doc.exists && Array.isArray(doc.data().f_moments) ? doc.data().f_moments : [];
-            tx.set(ref, {f_moments: mergeMoments([changedMoment], mergeMoments(remote, value))}, {merge:true});
+            var remote = doc.exists && Array.isArray(doc.data().ol2) ? doc.data().ol2 : null;
+            var rows = remote ? remote.map(function(row) {
+              return Array.isArray(row) ? {n:row[0],t:row[1],d:row[2],dt:row[3]||''} : row;
+            }) : patch.ol2.slice();
+            var change = {n:changedMoment[0],t:changedMoment[1],d:changedMoment[2],dt:changedMoment[3]||''};
+            var index = rows.findIndex(function(row){ return row.n === change.n; });
+            if (index < 0) rows.push(change); else rows[index] = change;
+            tx.set(ref, {ol2:rows}, {merge:true});
+          });
+        })
+      : key === 'f_moments' && changedMoment
+      ? db.runTransaction(function(tx) {
+          return tx.get(ref).then(function(doc) {
+            var data = doc.exists ? doc.data() : {};
+            var remote = Array.isArray(data.f_moments) ? data.f_moments : [];
+            var next = mergeMoments([changedMoment], mergeMoments(remote, value));
+            var patch = {f_moments: next};
+            // Retain earlier versions in the same document for recovery on another device.
+            var history = Array.isArray(data.f_moments_backups) ? data.f_moments_backups.slice() : [];
+            [remote, next].forEach(function(items) {
+              if (!items.length || JSON.stringify(items).length > 75000) return;
+              if (history.length && JSON.stringify(history[history.length - 1].items) === JSON.stringify(items)) return;
+              history.push({savedAt: new Date().toISOString(), items: items});
+            });
+            while (history.length > 10 || JSON.stringify(history).length > 150000) history.shift();
+            patch.f_moments_backups = history;
+            tx.set(ref, patch, {merge:true});
           });
         })
       : ref.set(patch, {merge:true});
@@ -1120,8 +1152,13 @@ function seedDefaults() {
     f_questions: ["What\u2019s something you wish people would take the time to discover about you, instead of assuming from first impressions?","What\u2019s a childhood experience that shaped who you\u2019ve become?","What does being genuinely loved look like in your everyday life?","What\u2019s an opinion you hold that not everyone agrees with?","What\u2019s something you\u2019ve always wanted to try but haven\u2019t had the chance to?","What makes you feel emotionally safe with another person?","If we spent a whole day together with no itinerary, what would you hope happens?","If you had a Saturday with zero obligations, how would you spend it?","What would a genuinely fulfilling life look like to you at 40?","Would you rather someone make you laugh uncontrollably or read your mind?"],
     seededAt: Date.now()
   };
-  db.collection('usapp').doc('state').set(seed)
-    .then(function(){console.log('Defaults seeded to Firestore')})
+  var ref = db.collection('usapp').doc('state');
+  db.runTransaction(function(tx) {
+    return tx.get(ref).then(function(doc) {
+      // Another tab may have created the document since the initial read.
+      if (!doc.exists) tx.set(ref, seed);
+    });
+  }).then(function(){console.log('Defaults checked')})
     .catch(function(e){console.warn('Seed failed:',e)});
 }
 
@@ -1150,11 +1187,11 @@ DEF.forEach(function(it){
   ol.push(it);
 });
 // Only save if something changed
-if(JSON.stringify(ol)!==olBefore){ sv('ol2',ol); saveData('ol2',ol); }
+if(JSON.stringify(ol)!==olBefore){ sv('ol2',ol); } // Do not publish defaults before the cloud state loads.
 function mkRow(it,i){var l=document.createElement('div');l.className='item'+(it[2]?' done':'');
 var cb=document.createElement('input');cb.type='checkbox';cb.checked=!!it[2];
 cb.onclick=function(e){e.stopPropagation()};
-cb.onchange=function(){ol[i][2]=cb.checked?1:0;if(cb.checked)ol[i][3]=new Date().toISOString().slice(0,10);else ol[i][3]='';saveData('ol2',ol);renderAll()};
+cb.onchange=function(){ol[i][2]=cb.checked?1:0;if(cb.checked)ol[i][3]=new Date().toISOString().slice(0,10);else ol[i][3]='';saveData('ol2',ol,ol[i]);renderAll()};
 var sp=document.createElement('span');sp.textContent=it[0];var ch=document.createElement('span');ch.className='chip';ch.textContent=it[1];ch.style.marginLeft='auto';ch.style.textDecoration='none';
 var xb=document.createElement('button');xb.textContent='\u2715';xb.type='button';xb.title='Remove item';
 xb.style.cssText='background:none;color:#c79aab;border:1px solid var(--soft);border-radius:50%;width:22px;height:22px;min-width:22px;padding:0;font-size:.72rem;line-height:1;flex-shrink:0;margin-left:4px;cursor:pointer;font-family:inherit';
@@ -1428,6 +1465,34 @@ var moments = Array.isArray(ld('f_moments', [])) ? ld('f_moments', []) : [];
 moments = mergeMoments(moments, recoverMomentHistory());
 backupMoments(moments);
 sv('f_moments', moments); // fix any legacy string value in localStorage
+function exportMoments() {
+  var blob = new Blob([JSON.stringify(moments, null, 2)], {type:'application/json'});
+  var url = URL.createObjectURL(blob), link = document.createElement('a');
+  link.href = url; link.download = 'our-moments.json'; link.click();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+}
+document.getElementById('mom-recovery-file').addEventListener('change', async function() {
+  var file = this.files[0], status = document.getElementById('mom-recovery-status');
+  if (!file) return;
+  try {
+    var data = JSON.parse(await file.text());
+    if (!Array.isArray(data) || !data.every(function(m) {
+      return m && typeof m === 'object' && (typeof m.title === 'string' || typeof m.body === 'string');
+    })) throw new Error('Choose a JSON array of moment entries.');
+    var cleaned = data.map(function(m) {
+      var item = {title: typeof m.title === 'string' ? m.title : '',
+        body: typeof m.body === 'string' ? m.body : '',
+        date: typeof m.date === 'string' ? m.date : '', liked: !!m.liked};
+      if (typeof m.id === 'string') item.id = m.id;
+      return item;
+    });
+    moments = mergeMoments(moments, cleaned);
+    backupMoments(moments); sv('f_moments', moments); renderMoments();
+    status.textContent = 'Recovered locally. ' + moments.length + ' moments available.';
+    if (db) restoreMissingMoments(moments);
+  } catch (error) { status.textContent = 'Could not restore: ' + error.message; }
+  this.value = '';
+});
 var mz = 10;
 function renderMoments(){
   var S = document.getElementById('mom-stage'); if(!S) return;
@@ -1767,7 +1832,11 @@ function applySnapshot(data){
   // Moments cannot be deleted in this app. Preserve local and historical entries
   // when a stale or empty cloud snapshot arrives.
   if (Array.isArray(data['f_moments'])) {
-    var merged = mergeMoments(data['f_moments'], mergeMoments(moments, recoverMomentHistory()));
+    var cloudHistory = Array.isArray(data.f_moments_backups) ? data.f_moments_backups.slice().reverse() : [];
+    var cloudCopies = cloudHistory.reduce(function(all, entry) {
+      return mergeMoments(all, entry && Array.isArray(entry.items) ? entry.items : []);
+    }, []);
+    var merged = mergeMoments(data['f_moments'], mergeMoments(moments, mergeMoments(recoverMomentHistory(), cloudCopies)));
     if (JSON.stringify(merged) !== JSON.stringify(moments)) {
       backupMoments(moments);
       moments = merged;
@@ -1840,7 +1909,7 @@ function manualSync(){
   db.collection('usapp').doc('state').get().then(function(doc){
     if(doc.exists){
       var data=doc.data();
-      var checked=data['ol2']?data['ol2'].filter(function(x){return x[2]}).length:'?';
+      var checked=data['ol2']?data['ol2'].filter(function(x){return Array.isArray(x) ? x[2] : x.d}).length:'?';
       var total=data['ol2']?data['ol2'].length:'?';
       applySnapshot(data);
       setSync('on','✓ '+checked+'/'+total+' done');
@@ -2606,8 +2675,33 @@ var gphotos=[], gfavs=[], gview='table', gidx=0, gtimer=null, gplaying=false;
 var gfilt='all';
 
 // Cloudinary URL helpers
-function cThumb(pid){return 'https://res.cloudinary.com/'+CLOUD_NAME+'/image/upload/c_fill,w_400,h_500,q_auto/'+pid+'.jpg'}
-function cFull(pid){return 'https://res.cloudinary.com/'+CLOUD_NAME+'/image/upload/c_limit,w_1600,q_auto/'+pid+'.jpg'}
+function cPhotoUrl(pid, transform) {
+  return 'https://res.cloudinary.com/'+CLOUD_NAME+'/image/upload/'+(transform ? transform+'/' : '')+
+    String(pid).split('/').map(encodeURIComponent).join('/');
+}
+function cThumb(pid){return cPhotoUrl(pid,'c_fill,w_400,h_500,q_auto,f_auto')}
+function cFull(pid){return cPhotoUrl(pid,'c_limit,w_1600,q_auto,f_auto')}
+// Retry transient image failures, then try the original upload.
+function loadGalleryImage(img, pid, full) {
+  var urls = [full ? cFull(pid) : cThumb(pid), cPhotoUrl(pid, ''), full ? cThumb(pid) : cFull(pid)];
+  var attempt = 0, loadId = (img._galleryLoadId || 0) + 1;
+  img._galleryLoadId = loadId;
+  img.onerror = function() {
+    if (attempt < urls.length) {
+      var next = urls[attempt++];
+      setTimeout(function(){ if (img.isConnected && img._galleryLoadId === loadId) img.src = next; }, attempt * 500);
+    } else {
+      img.alt = (img.alt || 'Photo') + ' — could not load. Select to retry.';
+      img.onerror = null;
+      img.addEventListener('click', function retry(event) {
+        event.stopPropagation();
+        img.removeEventListener('click', retry);
+        loadGalleryImage(img, pid, full);
+      }, {once:true});
+    }
+  };
+  img.src = urls[attempt++];
+}
 
 function gChLabel(k){for(var i=0;i<GCH.length;i++)if(GCH[i][0]===k)return GCH[i][1];return 'Everyday'}
 function gFmt(d){try{return new Date(d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}catch(e){return ''}}
@@ -2786,7 +2880,7 @@ function gTable(L,S,albumKey){
     card.className='gtile';
     card.style.animationDelay=(i*50)+'ms';
     card.innerHTML=
-      '<img src="'+cThumb(p.publicId)+'" alt="" loading="lazy">'
+      '<img alt="Gallery photo" loading="lazy">'
       +'<div class="gtile-info">'
       +  '<span class="gtile-cap">'+esc(p.cap||'♥')+'</span>'
       +  '<span class="gtile-alb">'+esc(gChLabel(p.ch))+'</span>'
@@ -2796,6 +2890,7 @@ function gTable(L,S,albumKey){
       +  '<button data-a="o" title="Open">⛶</button>'
       +  '<button data-a="m" title="Move">📂</button>'
       +'</div>';
+    loadGalleryImage(card.querySelector('img'), p.publicId, false);
     card.onclick=function(e){
       var a=e.target.dataset&&e.target.dataset.a;
       if(a==='h'){gTog(p.id,e.clientX,e.clientY);e.target.textContent=gfavs.indexOf(p.id)>-1?'♥':'♡';}
@@ -2815,7 +2910,7 @@ function gHeart(L,S){
   L.forEach(function(p,i){
     var ring=i<n0,m=ring?i:i-n0,c=ring?n0:n-n0,t=(m/c)*Math.PI*2+(ring?0:.3),sc=ring?1:.5;
     var x=16*Math.pow(Math.sin(t),3),y=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t));
-    var im=document.createElement('img');im.className='hp';im.src=cThumb(p.publicId);im.alt=p.cap;im.title=p.cap;
+    var im=document.createElement('img');im.className='hp';im.alt=p.cap||'Gallery photo';im.title=p.cap;loadGalleryImage(im,p.publicId,false);
     im.style.cssText='width:'+sz+'px;height:'+sz+'px;left:'+(W/2+x*k*sc-sz/2)+'px;top:'+(W*.46+y*k*sc*1.05-sz/2+(ring?0:W*.03))+'px;animation-delay:'+(i*90)+'ms';
     im.onclick=function(){gfilt=p.ch;openOv(gListFiltered().findIndex(function(x){return x.id===p.id}),false)};S.appendChild(im)
   })
@@ -2828,7 +2923,7 @@ function gListFiltered(){
   return gphotos.filter(function(p){return p.ch===gfilt});
 }
 function show(){var L=gListFiltered();if(!L.length)return;gidx=(gidx+L.length)%L.length;var p=L[gidx],im=$('oimg');
-im.style.animation='none';void im.offsetWidth;im.style.animation='';im.src=cFull(p.publicId);$('obg').style.backgroundImage='url('+cThumb(p.publicId)+')';
+im.style.animation='none';void im.offsetWidth;im.style.animation='';loadGalleryImage(im,p.publicId,true);$('obg').style.backgroundImage='url('+cThumb(p.publicId)+')';
 $('ocap').textContent=(p.cap?p.cap+' · ':'')+gChLabel(p.ch)+' · '+gFmt(p.date);$('ocount').textContent=(gidx+1)+' / '+L.length;$('oheart').textContent=gfavs.indexOf(p.id)>-1?'♥':'♡'}
 function play(on){gplaying=on;clearInterval(gtimer);$('oplay').textContent=on?'⏸':'▶ Play';if(on)gtimer=setInterval(function(){gidx++;show()},5500)}
 function openOv(i,pl){gidx=i;$('ov').classList.add('show');show();play(pl)}
@@ -2922,7 +3017,7 @@ window.pzlOpenPicker=function(){
   var g=$('pzl-pick-grid');g.innerHTML='';
   if(!gphotos||!gphotos.length){g.innerHTML='<p style="color:var(--mute)">Add photos to gallery first ♥</p>';return;}
   gphotos.forEach(function(p){
-    var img=document.createElement('img');img.src=cThumb(p.publicId);img.title=p.cap||'';
+    var img=document.createElement('img');img.alt=p.cap||'Gallery photo';img.title=p.cap||'';loadGalleryImage(img,p.publicId,false);
     img.onclick=function(){$('pzl-picker').style.display='none';pzlStart(cFull(p.publicId),cThumb(p.publicId));};
     g.appendChild(img);
   });
