@@ -139,6 +139,36 @@ On the way down, Mira carried the empty basket and Eli carried the oil tin. They
   reader.appendChild(readerHost);
   document.body.appendChild(reader);
   let opener=null;
+  let fullscreenMessage='';
+  function fullscreenElement(){return document.fullscreenElement||document.webkitFullscreenElement||null;}
+  function canFullscreen(){return !!(readerHost.requestFullscreen||readerHost.webkitRequestFullscreen);}
+  function exitFullscreen(){
+    const exit=document.exitFullscreen||document.webkitExitFullscreen;
+    return exit?Promise.resolve(exit.call(document)):Promise.resolve();
+  }
+  async function toggleFullscreen(){
+    try{
+      if(fullscreenElement()===readerHost)await exitFullscreen();
+      else {
+        const request=readerHost.requestFullscreen||readerHost.webkitRequestFullscreen;
+        if(!request)throw new Error('Fullscreen unavailable');
+        await request.call(readerHost);
+      }
+      fullscreenMessage='';
+    }catch{
+      fullscreenMessage='Device fullscreen is unavailable in this browser. The reader still fills this window.';
+    }
+    updateFullscreenControl();
+  }
+  function updateFullscreenControl(){
+    const button=readerHost.querySelector('[data-gn="fullscreen"]');
+    if(button){
+      button.textContent=fullscreenElement()===readerHost?'Exit full screen':'Full screen';
+      button.setAttribute('aria-pressed',String(fullscreenElement()===readerHost));
+    }
+    const message=readerHost.querySelector('.gn-fullscreen-status');
+    if(message)message.textContent=fullscreenMessage;
+  }
   let reads=Array.isArray(ld(key,[]))?ld(key,[]):[];
   let bookmarks=ld(pageKey,{})||{}, active=null, page=0, status='', syncing=false, retry=null;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -166,7 +196,8 @@ On the way down, Mira carried the empty basket and Eli carried the oil tin. They
     if(story){
       const pages=pageLists[story.id];page=Math.min(Math.max(0,page),pages.length-1);
       readerHost.innerHTML='<div class="gn-reader"><div class="gn-reader-toolbar"><button type="button" data-gn="back" class="gn-back">← Story shelf</button>'+
-        (document.fullscreenEnabled?'<button type="button" data-gn="fullscreen">'+(document.fullscreenElement===reader?'Exit full screen':'Full screen')+'</button>':'')+'</div>'+
+        (canFullscreen()?'<button type="button" data-gn="fullscreen">'+(fullscreenElement()===readerHost?'Exit full screen':'Full screen')+'</button>':'')+'</div>'+
+        '<p class="gn-fullscreen-status" role="status"></p>'+
         '<div class="gn-book"><div class="gn-page">'+(page===0?art(story.id):'')+
         '<p class="gn-eyebrow">'+esc(story.theme)+'</p><h3 id="gn-reader-title" tabindex="-1">'+esc(story.title)+'</h3>'+
         pages[page].map(p=>'<p class="gn-prose">'+esc(p)+'</p>').join('')+
@@ -185,16 +216,14 @@ On the way down, Mira carried the empty basket and Eli carried the oil tin. They
     message.setAttribute('role','status');message.textContent=status;(story?readerHost:list).appendChild(message);
   }
   function closeReader(){
-    if(document.fullscreenElement===reader)document.exitFullscreen().catch(()=>{});
+    if(fullscreenElement()===readerHost)exitFullscreen().catch(()=>{});
     if(reader.open)reader.close();
-    active=null;render();
+    active=null;fullscreenMessage='';render();
     if(opener)list.querySelector('[data-id="'+opener+'"]')?.focus();
   }
   reader.addEventListener('cancel',event=>{event.preventDefault();closeReader();});
-  document.addEventListener('fullscreenchange',()=>{
-    const button=readerHost.querySelector('[data-gn="fullscreen"]');
-    if(button)button.textContent=document.fullscreenElement===reader?'Exit full screen':'Full screen';
-  });
+  document.addEventListener('fullscreenchange',updateFullscreenControl);
+  document.addEventListener('webkitfullscreenchange',updateFullscreenControl);
   function mergePages(a,b){
     const result={...a};
     if(b&&typeof b==='object')stories.forEach(s=>{
@@ -268,8 +297,7 @@ On the way down, Mira carried the empty basket and Eli carried the oil tin. They
     }
     if(b.dataset.gn==='back'){closeReader();return;}
     if(b.dataset.gn==='fullscreen'){
-      if(document.fullscreenElement===reader)document.exitFullscreen().catch(()=>{});
-      else reader.requestFullscreen().catch(()=>{});
+      toggleFullscreen();
       return;
     }
     if(b.dataset.gn==='prev'){turn(-1);return;}

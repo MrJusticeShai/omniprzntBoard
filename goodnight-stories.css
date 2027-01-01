@@ -17,6 +17,11 @@
 .gn-full-reader { position:fixed; inset:0; box-sizing:border-box; width:100%; height:100%; height:100dvh; max-width:none; max-height:none; margin:0; padding:clamp(12px,3vw,32px); border:0; color:var(--ink,#493326); background:radial-gradient(ellipse at top,#59416e,#312853 65%,#211a36); overflow:auto; }
 .gn-full-reader::backdrop { background:#211a36; }
 .gn-reader-inner { max-width:850px; margin:0 auto; }
+.gn-reader-inner:fullscreen { box-sizing:border-box; width:100%; height:100%; max-width:none; margin:0; padding:clamp(12px,3vw,32px); overflow:auto; background:radial-gradient(ellipse at top,#59416e,#312853 65%,#211a36); }
+.gn-reader-inner:-webkit-full-screen { box-sizing:border-box; width:100%; height:100%; max-width:none; margin:0; padding:clamp(12px,3vw,32px); overflow:auto; background:radial-gradient(ellipse at top,#59416e,#312853 65%,#211a36); }
+.gn-reader-inner:fullscreen .gn-reader,.gn-reader-inner:-webkit-full-screen .gn-reader { max-width:850px; margin:0 auto; }
+.gn-fullscreen-status:empty { display:none; }
+.gn-fullscreen-status { color:#fff0dc; font: .9rem/1.5 system-ui,sans-serif; }
 .gn-full-reader .gn-reader { border:0; padding:0; color:#fff0dc; }
 .gn-reader-toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
 .gn-reader-toolbar button { color:#fff0dc; border:1px solid #bca4c6; background:#ffffff12; }

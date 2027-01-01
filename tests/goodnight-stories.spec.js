@@ -22,6 +22,13 @@ test('stories open, remember completion and retain the old reading shelf',async(
   const reader=page.getByRole('dialog',{name:'Mira and the Garden of Midnight'});
   await expect(reader).toBeVisible();
   await expect(reader.locator('.gn-page svg')).toBeVisible();
+  const fullscreen=reader.getByRole('button',{name:'Full screen',exact:true});
+  await expect(fullscreen).toBeVisible();
+  await fullscreen.click();
+  await expect(reader.getByRole('button',{name:'Exit full screen'})).toBeVisible();
+  expect(await page.evaluate(()=>document.fullscreenElement?.classList.contains('gn-reader-inner'))).toBe(true);
+  await reader.getByRole('button',{name:'Exit full screen'}).click();
+  await expect(fullscreen).toBeVisible();
   await reader.getByRole('button',{name:'Turn page →'}).click();
   await expect(reader.getByText(/Page 2 of/)).toBeVisible();
   await reader.getByRole('button',{name:'← Previous'}).click();
