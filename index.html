@@ -17,9 +17,9 @@
 <link rel="stylesheet" href="board-views.css">
 <link rel="stylesheet" href="shared-calendar.css">
 <link rel="stylesheet" href="open-later.css">
-<link rel="stylesheet" href="goodnight-stories.css">
+<link rel="stylesheet" href="goodnight-stories.css?v=20270101-2">
 <link rel="stylesheet" href="story-film.css">
-<link rel="stylesheet" href="board-slideshow.css">
+<link rel="stylesheet" href="board-slideshow.css?v=20270101-2">
 <!-- build: 2026-11-19T12:57 -->
 <style>
 :root{--bg:#fff0f3;--card:#ffffff;--ink:#4a1d2c;--accent:#e63b6f;--soft:#ffd6e0;--mute:#9a6577;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -645,7 +645,7 @@ summary:hover{background:linear-gradient(90deg,var(--soft),transparent)}
 </div>
 
 <!-- ===== Photo Gallery ===== -->
-<details id="manuscript-section"><summary>📖 Manuscript <span class="chip" id="ms-chip"></span></summary><div class="body">
+<details id="manuscript-section"><summary>📖 Manuscript · Togetherapart <span class="chip" id="ms-chip"></span></summary><div class="body">
   <p style="font-size:.82rem;color:var(--mute);margin:0 0 12px">Our book — in progress. Every chapter is a draft. Autosaves every minute. Write freely.</p>
   <div class="ms-wrap">
     <div class="ms-sidebar">
@@ -1089,7 +1089,19 @@ function saveData(key, value, changedMoment) {
       patch[key] = value;
     }
     var ref = db.collection('usapp').doc('state');
-    var operation = key === 'f_dnotes' && Number.isInteger(changedMoment)
+    var operation = key === 'f_manuscript' && typeof changedMoment === 'string'
+      ? db.runTransaction(function(tx) {
+          return tx.get(ref).then(function(doc) {
+            var data = doc.exists ? doc.data() : {};
+            var remote = Array.isArray(data.f_manuscript) ? data.f_manuscript.slice() : [];
+            var chapter = value.find(function(c){ return c.id === changedMoment; });
+            if (!chapter) return;
+            var index = remote.findIndex(function(c){ return c.id === changedMoment; });
+            if (index < 0) remote.push(chapter); else remote[index] = chapter;
+            tx.set(ref, {f_manuscript:remote}, {merge:true});
+          });
+        })
+      : key === 'f_dnotes' && Number.isInteger(changedMoment)
       ? db.runTransaction(function(tx) {
           return tx.get(ref).then(function(doc) {
             var data = doc.exists ? doc.data() : {};
@@ -1823,7 +1835,12 @@ function saveDnotes(){
 
 // ===== Firestore real-time sync =====
 function applySnapshot(data){
-  if(typeof window.applyGoodnightSnapshot==='function') window.applyGoodnightSnapshot(data.f_goodnight_reads);
+  if(Array.isArray(data.f_couple_photo_ids)){
+    window.couplePhotoIds=data.f_couple_photo_ids.slice();
+    sv('f_couple_photo_ids',window.couplePhotoIds);
+    window.dispatchEvent(new Event('couple-photos-updated'));
+  }
+  if(typeof window.applyGoodnightSnapshot==='function') window.applyGoodnightSnapshot(data.f_goodnight_reads,data.f_goodnight_pages);
   if(typeof window.applySharedCalendarSnapshot==='function') window.applySharedCalendarSnapshot(data.f_calendar);
   if(data['ol2'] && Array.isArray(data['ol2'])){
     // Deserialize: Firestore stores ol2 as objects {n, t, d} to avoid nested array restriction
@@ -2441,6 +2458,7 @@ function ttReset(){
 
 // ===== MANUSCRIPT =====
 var MS_CHAPTERS = [
+  { id:'ta-prologue', title:'Togetherapart, How I Met My One', pov:'Prologue', part:null, body:'' },
   { id:'ch1',   title:'Her Upbringing',              pov:'Her perspective',         part:null,  body:'' },
   { id:'ch2',   title:'His Upbringing',              pov:'His perspective',         part:null,  body:'' },
   { id:'ch3a',  title:'How We Met — Dream Version',  pov:'Fictional / Dreamy',      part:'Chapter 3 · Part 1', body:'' },
@@ -2494,7 +2512,7 @@ function msSaveToStore(){
     }
   });
   sv('f_manuscript', msChapters);
-  saveData('f_manuscript', msChapters);
+  saveData('f_manuscript', msChapters, msActiveId);
   msRemote = msChapters.slice();
   msDirty = false;
   var el = document.getElementById('ms-saved-at');
@@ -4626,10 +4644,11 @@ function wsTap(el){
 <script src="board-focus.js"></script>
 <script src="board-views.js"></script>
 <script src="shared-calendar.js"></script>
-<script src="open-later.js"></script>
-<script src="goodnight-stories.js"></script>
+<script src="open-later.js?v=20270101-2"></script>
+<script src="goodnight-art.js?v=20270101-2"></script>
+<script src="goodnight-stories.js?v=20270101-2"></script>
 <script src="story-film.js"></script>
-<script src="board-slideshow.js"></script>
+<script src="board-slideshow.js?v=20270101-2"></script>
 <script>
 (function(){
   var gate=document.getElementById('handshake-gate'),form=document.getElementById('local-handshake-form');

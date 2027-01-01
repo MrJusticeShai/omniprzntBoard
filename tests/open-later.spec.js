@@ -21,7 +21,8 @@ async function openBoard(page) {
 }
 test('read capsules leave the banner and remain in keepsakes after reload', async ({page}) => {
   await openBoard(page);
-  await page.locator('#ol-teaser-button').click();
+  await page.locator('#open-later-section > summary').click();
+  await page.getByRole('button',{name:'💌 Open capsule'}).click();
   await expect(page.getByText('Hello', {exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Done reading ✓'}).click();
   await expect(page.locator('#open-later-teaser')).toBeHidden();
@@ -51,7 +52,8 @@ test('an illustrated film plays, seeks and replays inside a capsule', async ({pa
     }]));
   });
   await page.reload({waitUntil:'domcontentloaded'});
-  await page.locator('#ol-teaser-button').click();
+  await page.locator('#open-later-section > summary').click();
+  await page.getByRole('button',{name:'💌 Open capsule'}).click();
   const film=page.locator('.story-film');
   await expect(film.locator('.film-title')).toHaveText('First scene');
   await film.getByRole('button',{name:'▶ Play film'}).click();

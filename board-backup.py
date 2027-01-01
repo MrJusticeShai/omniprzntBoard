@@ -71,7 +71,7 @@ def protected_state(old, new):
     # Keep read capsules and their read dates in the local recovery view.
     prior_caps, live_caps = old.get('f_open_later', []), new.get('f_open_later', [])
     if isinstance(prior_caps, list) and isinstance(live_caps, list):
-        retired = {'new-year-2027-note', 'togetherapart-love-letter-20270101'}
+        retired = {'new-year-2027-note', 'togetherapart-love-letter-20270101', 'our-story-starlight-film-v1'}
         caps = [dict(x) for x in live_caps if isinstance(x, dict) and x.get('id') not in retired]
         positions = {x.get('id'): i for i, x in enumerate(caps) if x.get('id')}
         for cap in prior_caps:

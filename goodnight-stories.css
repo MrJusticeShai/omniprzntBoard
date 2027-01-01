@@ -15,3 +15,27 @@
 .gn-back { background:transparent; color:inherit; border:1px solid var(--soft,#d7b7c4); }
 .gn-status:empty { display:none; }
 .gn-shelf { margin-top:16px; }
+.gn-grid { grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:14px; }
+.gn-card { overflow:hidden; padding:0 0 13px; gap:5px; }
+.gn-card strong,.gn-card small { padding:0 13px; }
+.gn-card strong { margin-top:5px; font-family:Georgia,serif; font-size:1.04rem; }
+.gn-art { display:block; width:100%; height:auto; }
+.gn-book { position:relative; perspective:1200px; margin:12px 0; background:#e3c9a6; border-radius:12px; box-shadow:0 5px 16px #45293633; }
+.gn-page { position:relative; background:linear-gradient(90deg,#f5e6cb,#fff7e7 6%,#fff7e7 95%,#e7d3ad); color:#493326; border-radius:12px; min-height:230px; padding:18px clamp(16px,4vw,30px); overflow:hidden; }
+.gn-page .gn-art { width:calc(100% + 2 * clamp(16px,4vw,30px)); max-width:none; margin:calc(-1 * clamp(16px,4vw,30px)) calc(-1 * clamp(16px,4vw,30px)) 14px; }
+.gn-page h3 { font-size:clamp(1.25rem,4vw,1.8rem); margin:5px 0 12px; }
+.gn-page .gn-prose { color:#493326; line-height:1.7; font-size:1.06rem; margin:0 0 12px; }
+.gn-page .gn-eyebrow { color:#805d48; }
+.gn-end { text-align:center; color:#997251; font-size:.85rem; }
+.gn-pagination { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+.gn-pagination span { font:.8rem system-ui,sans-serif; text-align:center; }
+.gn-pagination button { padding:8px 10px; font-size:.85rem; }
+.gn-pagination button:disabled { opacity:.45; cursor:default; }
+.gn-progress { height:4px; background:var(--soft); border-radius:5px; overflow:hidden; margin-top:12px; }
+.gn-progress span { display:block; background:var(--accent); height:100%; transition:width .25s; }
+.gn-turn-leaf { position:absolute; inset:0; z-index:2; pointer-events:none; transform-style:preserve-3d; backface-visibility:hidden; }
+.gn-turn-forward { transform-origin:left center; animation:gn-flip-forward .55s ease-in-out forwards; }
+.gn-turn-back { transform-origin:right center; animation:gn-flip-back .55s ease-in-out forwards; }
+@keyframes gn-flip-forward { from{transform:rotateY(0)} to{transform:rotateY(-100deg)} }
+@keyframes gn-flip-back { from{transform:rotateY(0)} to{transform:rotateY(100deg)} }
+@media(prefers-reduced-motion:reduce){.gn-turn-leaf{animation:none}.gn-progress span{transition:none}}

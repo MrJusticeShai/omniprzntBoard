@@ -3,19 +3,7 @@
   const opened=new Set();
   let capsules=window.ld('f_open_later',[]);
   if(!Array.isArray(capsules))capsules=[];
-  const retiredIds=new Set(['new-year-2027-note','togetherapart-love-letter-20270101']);
-  let removingRetired=false;
-  function removeRetired(remote){
-    if(removingRetired||!window.db||!Array.isArray(remote)||!remote.some(x=>x&&retiredIds.has(x.id)))return;
-    removingRetired=true;
-    const ref=window.db.collection('usapp').doc('state');
-    window.db.runTransaction(async tx=>{
-      const doc=await tx.get(ref);
-      const list=doc.exists&&Array.isArray(doc.data().f_open_later)?doc.data().f_open_later:[];
-      const kept=list.filter(x=>!x||!retiredIds.has(x.id));
-      if(kept.length!==list.length)tx.set(ref,{f_open_later:kept},{merge:true});
-    }).catch(()=>{}).finally(()=>{removingRetired=false;});
-  }
+  const retiredIds=new Set(['new-year-2027-note','togetherapart-love-letter-20270101','our-story-starlight-film-v1']);
   capsules=capsules.filter(item=>item&&!retiredIds.has(item.id));
   window.sv('f_open_later',capsules);
 
@@ -39,17 +27,13 @@
   let teaserHasPending=null;
   function updateTeaser(){
     const teaser=byId('open-later-teaser');if(!teaser)return;
-    let unread=capsules.filter(item=>item&&!item.readAt);
-    const lastOpened=Math.max(0,...capsules.map(item=>Date.parse(item.openedAt||'')||0));
-    if(lastOpened){
-      unread=unread.filter(item=>!item.openedAt&&!isPending(item)&&
-        Math.max(Date.parse(item.createdAt||'')||0,Date.parse(item.unlockAt||'')||0)>lastOpened);
-    }
+    const unread=capsules.filter(item=>item&&!item.readAt&&isPending(item));
+    const sealed=unread.slice().sort((a,b)=>Date.parse(a.unlockAt)-Date.parse(b.unlockAt));
     if(!unread.length){teaser.hidden=true;return;}
     teaser.hidden=false;
     const ready=unread.filter(item=>!isPending(item)).sort((a,b)=>Date.parse(b.createdAt||0)-Date.parse(a.createdAt||0));
     const pending=unread.filter(isPending).sort((a,b)=>Date.parse(a.unlockAt)-Date.parse(b.unlockAt));
-    const item=ready[0]||pending[0];
+    const item=sealed[0]||ready[0]||pending[0];
     const locked=isPending(item);
     const title=byId('ol-teaser-title'),subtitle=byId('ol-teaser-subtitle'),clock=byId('ol-teaser-countdown'),time=byId('ol-teaser-unlock-time'),button=byId('ol-teaser-button');
     if(locked){
@@ -196,7 +180,7 @@
       const ref=window.db.collection('usapp').doc('state');
       next=await window.db.runTransaction(async tx=>{
         const doc=await tx.get(ref);
-        const remote=doc.exists&&Array.isArray(doc.data().f_open_later)?doc.data().f_open_later.slice():[];
+        const remote=doc.exists&&Array.isArray(doc.data().f_open_later)?doc.data().f_open_later.filter(x=>!x||!retiredIds.has(x.id)):[];
         const index=remote.findIndex(other=>other&&other.id===item.id);
         const previous=index>=0?remote[index]:null;
         const updated={...item};
@@ -209,7 +193,6 @@
     capsules=next;window.sv('f_open_later',capsules);render();window.renderAll();
   }
   function reconcile(remote){
-    removeRetired(remote);
     const merged=Array.isArray(remote)?remote.filter(item=>item&&!retiredIds.has(item.id)):[];
     capsules.forEach(item=>{
       if(!item)return;
@@ -267,6 +250,7 @@
   byId('ol-teaser-button').onclick=()=>{
     const section=byId('open-later-section');if(!section)return;
     const unread=capsules.filter(item=>!item.readAt);
+    if(unread.some(isPending)){section.open=true;section.scrollIntoView({behavior:'smooth',block:'start'});return;}
     const ready=unread.filter(item=>!isPending(item)).sort((a,b)=>Date.parse(b.createdAt||0)-Date.parse(a.createdAt||0));
     section.open=true;
     if(ready.length){reveal(ready[0]);const card=Array.from(byId('open-later-capsules').children).find(el=>el.dataset.capsuleId===ready[0].id);(card||section).scrollIntoView({behavior:'smooth',block:'start'});}

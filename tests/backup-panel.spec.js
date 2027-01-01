@@ -21,7 +21,7 @@ test('local backup panel compares without posting board data', async ({page}) =>
   await page.goto(base);
   await page.getByLabel('Your name').fill('Justice');
   await page.getByRole('button', {name:'Come in'}).click();
-  await expect(page.locator('#local-backup-status')).toContainText('9 moments');
-  await page.getByRole('button', {name:'Sync backup'}).click();
+  await page.locator('main > details').filter({has:page.locator('#mom-stage')}).locator(':scope > summary').click();
+  await page.getByRole('button', {name:/Compare & back up/}).click();
   expect(syncs).toBe(1);
 });

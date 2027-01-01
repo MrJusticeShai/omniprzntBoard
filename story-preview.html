@@ -4,26 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Togetherapart · Private previews</title>
-<link rel="stylesheet" href="story-film.css">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f8edf0;color:#472635;font-family:Georgia,serif;line-height:1.65}main{max-width:760px;margin:auto;padding:24px 16px 60px}h1,h2{line-height:1.2}article{background:#fffaf8;border:1px solid #e2c4cf;border-radius:20px;padding:20px;margin:20px 0}button{font:inherit;cursor:pointer;border-radius:999px;padding:8px 14px}#letter-text{white-space:pre-wrap}a{color:#79445e}.note{color:#80566a;font-size:.9rem}
+*{box-sizing:border-box}body{margin:0;background:#f8edf0;color:#472635;font-family:Georgia,serif;line-height:1.65}main{max-width:850px;margin:auto;padding:24px 16px 60px}h1,h2{line-height:1.2}article{background:#fffaf8;border:1px solid #e2c4cf;border-radius:20px;padding:20px;margin:20px 0}button{font:inherit;cursor:pointer;border-radius:999px;padding:8px 14px;border:1px solid #c695a5;background:#f9e2e9;color:#472635}#letter-text{white-space:pre-wrap}a{color:#79445e}.note{color:#80566a;font-size:.9rem}canvas{display:block;width:100%;height:auto;border-radius:12px;background:#35283b}.transport{display:flex;align-items:center;gap:10px;margin-top:12px}.transport input{min-width:40px;flex:1;accent-color:#a64f70}#enactment-scene{min-height:1.5em}.tag{font:600 .75rem system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#80566a}
 </style>
 </head>
 <body><main>
 <a href="/">← Back to the board</a>
 <h1>Togetherapart</h1>
-<p class="note">Private previews on this computer. The letter unlocks on the shared board at its scheduled time.</p>
-<article><h2>Our Story in Starlight</h2><div id="film-preview"></div></article>
-<article><h2 id="letter-title">Letter preview</h2><p id="letter-time" class="note"></p><div id="letter-text"></div></article>
+<p class="note">Private previews on this computer. These drafts are not sealed in Open Later.</p>
+<article>
+<p class="tag">Animated scene study</p>
+<h2>Our First Date</h2>
+<p class="note">An illustrated enactment of breakfast, the beach walk, ice cream and sunset. The beach setting uses your saved photograph. Characters are stylized interpretations.</p>
+<canvas id="enactment-canvas" width="960" height="540" role="img" aria-label="Animated reenactment of a first date"></canvas>
+<div class="transport">
+  <button type="button" id="enactment-play">▶ Play scene</button>
+  <input type="range" id="enactment-seek" min="0" max="52" step=".1" value="0" aria-label="Scene position">
+</div>
+<p id="enactment-scene" class="note"></p>
+</article>
+<article>
+<p class="tag">Letter draft · Unscheduled</p>
+<h2 id="letter-title">Letter preview</h2>
+<div id="letter-text"></div>
+</article>
 <p id="preview-status" role="status"></p>
 </main>
-<script src="story-film.js"></script>
+<script src="/api/story-enactment.js"></script>
 <script>
 fetch('/api/story-preview',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Preview unavailable');return r.json()}).then(data=>{
   document.getElementById('letter-title').textContent=data.letter.title;
-  document.getElementById('letter-time').textContent='Unlocks '+new Date(data.letter.unlockAt).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg',dateStyle:'full',timeStyle:'short'})+' SAST';
   document.getElementById('letter-text').textContent=data.letter.message;
-  renderStoryFilm(document.getElementById('film-preview'),data.film.film);
 }).catch(e=>document.getElementById('preview-status').textContent=e.message);
 </script>
 </body></html>

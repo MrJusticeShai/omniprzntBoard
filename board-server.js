@@ -10,7 +10,7 @@ const staticFiles = new Set(['index.html','arcade.js','pacman.js','maze.js','pho
   'ladders.js','game-navigation.js','game-fullscreen.js','game-audio.js','board-focus.js','board-views.js','board-views.css',
   'shared-calendar.js','shared-calendar.css','open-later.js','open-later.css','open-later-love-letter.svg','home-preview.html','oneko.gif',
   'goodnight-stories.js','goodnight-stories.css','story-film.js','story-film.css',
-  'board-slideshow.js','board-slideshow.css','story-preview.html']);
+  'board-slideshow.js','board-slideshow.css','story-preview.html','goodnight-art.js']);
 
 function backupCommand(command) {
   return new Promise((resolve, reject) => {
@@ -42,6 +42,20 @@ function createServer() {
     const hosts = ['127.0.0.1:'+port, 'localhost:'+port];
     if (!hosts.includes(req.headers.host)) return send(403, {error:'Local access only.'});
     const url = new URL(req.url, 'http://'+req.headers.host);
+    if (url.pathname === '/api/story-enactment.js' && req.method === 'GET') {
+      try {
+        const script=await fs.readFile(path.join(BACKUP,'story-enactment.js'));
+        res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});
+        return res.end(script);
+      } catch { return send(404,{error:'Scene preview unavailable.'}); }
+    }
+    if (url.pathname === '/api/story-beach-reference' && req.method === 'GET') {
+      try {
+        const bytes=await fs.readFile(path.join(BACKUP,'story-beach-reference.jpg'));
+        res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'private, max-age=3600'});
+        return res.end(bytes);
+      } catch { return send(404,{error:'Photo unavailable.'}); }
+    }
     if (url.pathname === '/api/story-preview' && req.method === 'GET') {
       try { return send(200, JSON.parse(await fs.readFile(path.join(BACKUP,'togetherapart-preview.json'),'utf8'))); }
       catch { return send(404, {error:'Preview not available.'}); }

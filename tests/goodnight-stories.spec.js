@@ -17,16 +17,22 @@ test('stories open, remember completion and retain the old reading shelf',async(
   await enterBoard(page);
   const section=page.locator('#goodnight-stories');
   await section.locator(':scope > summary').click();
-  await expect(section.locator('.gn-card')).toHaveCount(5);
-  await section.getByRole('button',{name:/The Lamp Between the Windows/}).click();
-  await expect(section.getByRole('heading',{name:'The Lamp Between the Windows'})).toBeVisible();
-  await section.getByRole('button',{name:'Finished reading ♥'}).click();
+  await expect(section.locator('.gn-card')).toHaveCount(6);
+  await section.getByRole('button',{name:/Mira and the Garden of Midnight/}).click();
+  await expect(section.getByRole('heading',{name:'Mira and the Garden of Midnight'})).toBeVisible();
+  await expect(section.locator('.gn-page svg')).toBeVisible();
+  await section.getByRole('button',{name:'Turn page →'}).click();
+  await expect(section.getByText(/Page 2 of/)).toBeVisible();
+  await section.getByRole('button',{name:'← Previous'}).click();
+  while(await section.getByRole('button',{name:'Turn page →'}).isVisible()){
+    await section.getByRole('button',{name:'Turn page →'}).click();
+  }
+  await section.getByRole('button',{name:'Finish tale ♥'}).click();
   await expect(section.getByRole('button',{name:'Read ✓'})).toBeVisible();
-  await section.getByRole('button',{name:'Next story →'}).click();
-  await expect(section.getByRole('heading',{name:'The Map with Two Norths'})).toBeVisible();
+  await section.getByRole('button',{name:'← Story shelf'}).click();
   await page.reload({waitUntil:'domcontentloaded'});
   await section.locator(':scope > summary').click();
-  await expect(section.getByRole('button',{name:/The Lamp Between the Windows.*Read/})).toBeVisible();
+  await expect(section.getByRole('button',{name:/Mira and the Garden of Midnight.*Read/})).toBeVisible();
   await section.getByText('Our previous reading shelf').click();
   await expect(section.locator('#book-stage')).toContainText('Our old book');
 });
